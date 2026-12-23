@@ -4,13 +4,13 @@ import PackageDescription
 let package = Package(
     name: "salesiq_mobilisten_calls",
     platforms: [
-        .iOS("13.0")
+        .iOS("15.0")
     ],
     products: [
         .library(name: "salesiq-mobilisten-calls", targets: ["salesiq_mobilisten_calls"])
     ],
     dependencies: [
-        .package(url: "https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP", exact: "10.4.9")
+        .package(url: "https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP", exact: "11.2.1")
     ],
     targets: [
         .target(

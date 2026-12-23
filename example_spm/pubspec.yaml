@@ -15,6 +15,16 @@ dependencies:
   salesiq_mobilisten_calls:
     path: ../packages/calls
 
+# salesiq_mobilisten and salesiq_mobilisten_calls declare disjoint hosted
+# constraints on salesiq_mobilisten_core; resolve both against the local
+# workspace copy, mirroring example/pubspec.yaml.
+dependency_overrides:
+  # salesiq_mobilisten_calls depends on the hosted salesiq_mobilisten; use the local copy.
+  salesiq_mobilisten:
+    path: ../packages/mobilisten
+  salesiq_mobilisten_core:
+    path: ../packages/core
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

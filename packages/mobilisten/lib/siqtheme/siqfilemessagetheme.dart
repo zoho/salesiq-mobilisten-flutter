@@ -11,8 +11,8 @@ class SIQFileMessageTheme {
   String? incomingFileViewBackgroundColor;
   String? outgoingFileViewBackgroundColor;
 
-  String? incomingCommentBackgoundColor;
-  String? outgoingCommentBackgoundColor;
+  String? incomingCommentBackgroundColor;
+  String? outgoingCommentBackgroundColor;
 
   SIQFileMessageTheme({
     this.incomingTitleColor,
@@ -21,8 +21,8 @@ class SIQFileMessageTheme {
     this.outgoingSubTitleColor,
     this.incomingFileViewBackgroundColor,
     this.outgoingFileViewBackgroundColor,
-    this.incomingCommentBackgoundColor,
-    this.outgoingCommentBackgoundColor,
+    this.incomingCommentBackgroundColor,
+    this.outgoingCommentBackgroundColor,
   });
 
   Map<String, dynamic> toMap() {
@@ -35,10 +35,11 @@ class SIQFileMessageTheme {
           colorToHex(incomingFileViewBackgroundColor),
       'outgoingFileViewBackgroundColor':
           colorToHex(outgoingFileViewBackgroundColor),
+      // The keys that the bundled iOS SDK (11.1.0) reads.
       'incomingCommentBackgoundColor':
-          colorToHex(incomingCommentBackgoundColor),
+          colorToHex(incomingCommentBackgroundColor),
       'outgoingCommentBackgoundColor':
-          colorToHex(outgoingCommentBackgoundColor),
+          colorToHex(outgoingCommentBackgroundColor),
     };
   }
 }

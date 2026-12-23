@@ -15,6 +15,7 @@ class SIQMessageTheme {
   SIQMessageCommonTheme common;
   SIQSuggestionTheme suggestion;
   SIQSkipActionButtonTheme skipActionButton;
+  SIQSkipActionButtonTheme commandActionButton;
   SIQAudioPlayerTheme audioPlayer;
   SIQSelectionComponentTheme selection;
   SIQInputCardTheme inputCard;
@@ -27,6 +28,7 @@ class SIQMessageTheme {
     SIQMessageCommonTheme? common,
     SIQSuggestionTheme? suggestion,
     SIQSkipActionButtonTheme? skipActionButton,
+    SIQSkipActionButtonTheme? commandActionButton,
     SIQAudioPlayerTheme? audioPlayer,
     SIQSelectionComponentTheme? selection,
     SIQInputCardTheme? inputCard,
@@ -37,6 +39,8 @@ class SIQMessageTheme {
   })  : common = common ?? SIQMessageCommonTheme(),
         suggestion = suggestion ?? SIQSuggestionTheme(),
         skipActionButton = skipActionButton ?? SIQSkipActionButtonTheme(),
+        commandActionButton =
+            commandActionButton ?? SIQSkipActionButtonTheme(),
         audioPlayer = audioPlayer ?? SIQAudioPlayerTheme(),
         selection = selection ?? SIQSelectionComponentTheme(),
         inputCard = inputCard ?? SIQInputCardTheme(),
@@ -50,6 +54,7 @@ class SIQMessageTheme {
       'Common': common.toMap(),
       'Suggestion': suggestion.toMap(),
       'SkipActionButton': skipActionButton.toMap(),
+      'CommandActionButton': commandActionButton.toMap(),
       'AudioPlayer': audioPlayer.toMap(),
       'Selection': selection.toMap(),
       'InputCard': inputCard.toMap(),

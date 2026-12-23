@@ -1,4 +1,4 @@
-[![SupportedLanguages](https://img.shields.io/badge/Platforms-iOS%20%7C%20%20Android-green.svg)](https://flutter.dev/) [![Version](https://img.shields.io/badge/version-0.0.13-blue.svg)](https://mobilisten.io/)
+[![SupportedLanguages](https://img.shields.io/badge/Platforms-iOS%20%7C%20%20Android-green.svg)](https://flutter.dev/) [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://mobilisten.io/)
 
 # Zoho SalesIQ Mobilisten Calls Flutter Plugin
 
@@ -14,38 +14,34 @@ Ensure that your project meets the following requirements:
 
 - Minimum Android Version: Android 6.0 (Marshmallow) (API Level 23)
 - Compile SDK Version: 35 (Android 15)
-- Required Permissions:
-  - android.permission.INTERNET (Required for network operations)
-  - android.permission.POST_NOTIFICATIONS
-  - android.permission.FOREGROUND_SERVICE_SPECIAL_USE
-  - android.permission.FOREGROUND_SERVICE_PHONE_CALL
-  - android.permission.FOREGROUND_SERVICE_MICROPHONE
-  - android.permission.MANAGE_OWN_CALLS
-  - android.hardware.sensor.proximity
-  - android.permission.BLUETOOTH_CONNECT
-  - android.permission.USE_FULL_SCREEN_INTENT
-  - android.permission.MODIFY_AUDIO_SETTINGS
-  - android.permission.SYSTEM_ALERT_WINDOW
-  - android.permission.RECORD_AUDIO
-  - android.permission.VIBRATE
+- Permissions: The SDK adds the permissions that every call needs to your app's manifest. Two more are
+  optional. Google Play restricts both, so add them only if your app needs them:
+  - android.permission.USE_FULL_SCREEN_INTENT (Shows an incoming call over the lock screen.)
+  - android.permission.SYSTEM_ALERT_WINDOW (Lets the floating call view stay on the screen over other apps.)
 
-**iOS**: iOS 13 or above is required.
+**iOS**: iOS 15 or above is required.
 
 ### Installation steps:
 
-1. Add Mobilisten Calls as a dependency within the `pubspec.yaml` file as shown below.
+1. Add Mobilisten Calls as a dependency. Run the following command, which adds the latest versions to your `pubspec.yaml` file:
+
+```bash
+flutter pub add salesiq_mobilisten salesiq_mobilisten_calls
+```
+
+Or add them to the `pubspec.yaml` file yourself, as shown below.
 
 ```diff
 dependencies:
   flutter:
     sdk: flutter
-+ salesiq_mobilisten: ^6.6.12
-+ salesiq_mobilisten_calls: ^0.0.13
++ salesiq_mobilisten: ^7.0.0
++ salesiq_mobilisten_calls: ^1.0.0
 ```
 
-2. Run `flutter pub get` to fetch dependencies for the project.
+2. If you edited the `pubspec.yaml` file yourself, run `flutter pub get` to fetch dependencies for the project.
 
-3. Navigate to the `ios` directory and run the `pod install` command.
+3. If your app uses CocoaPods, navigate to the `ios` directory and run the `pod install` command. The first run downloads the iOS SDK (about 80 MB), so it needs network access, also in CI. If your app uses Swift Package Manager, skip this step.
 
 4. Add the following permissions in the **Info.plist** file for the iOS Runner project.
    ![Mobilisten iOS Permissions Info.plist](https://www.zohowebstatic.com/sites/default/files/u71249/SDK2/cordova-installation-step2.png)

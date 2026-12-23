@@ -4,84 +4,123 @@ import 'package:flutter/services.dart';
 import 'package:salesiq_mobilisten/conversations/salesiq_conversations.dart';
 import 'package:salesiq_mobilisten/notification.dart';
 import 'package:salesiq_mobilisten/uri/salesiq_uri_scheme.dart';
+import 'package:salesiq_mobilisten_core/salesiq_config.dart';
 import 'package:salesiq_mobilisten_core/salesiq_configuration.dart';
 import 'package:salesiq_mobilisten_core/salesiq_core_enums.dart';
 import 'package:salesiq_mobilisten_core/utils/salesiq_calls_helper.dart';
 
+import 'package:salesiq_mobilisten_core/salesiq_font.dart';
+
+import 'chat_actions.dart';
 import 'last_message.dart';
 import 'launcher.dart';
 import 'mobilisten_date_time.dart';
-import 'salesiq_auth.dart';
+import 'package:salesiq_mobilisten_core/salesiq_auth.dart';
 import 'salesiq_chat_module.dart';
+import 'tracking.dart';
+import 'salesiq_help_center.dart';
+import 'salesiq_homepage.dart';
 import 'salesiq_knowledge_base.dart';
+import 'salesiq_screen.dart';
+import 'salesiq_trigger.dart';
+import 'salesiq_visitor.dart';
 import 'siqtheme.dart';
-import 'tab.dart';
 
+export 'package:salesiq_mobilisten/chat_actions.dart';
 export 'package:salesiq_mobilisten/conversations/salesiq_conversations.dart';
 export 'package:salesiq_mobilisten/launcher.dart';
 export 'package:salesiq_mobilisten/logger.dart';
+export 'package:salesiq_mobilisten/tracking.dart';
 export 'package:salesiq_mobilisten/notification.dart';
-export 'package:salesiq_mobilisten/salesiq_auth.dart';
+export 'package:salesiq_mobilisten_core/salesiq_auth.dart';
 export 'package:salesiq_mobilisten/salesiq_chat_module.dart';
+export 'package:salesiq_mobilisten/salesiq_help_center.dart';
+export 'package:salesiq_mobilisten/salesiq_homepage.dart';
 export 'package:salesiq_mobilisten/salesiq_knowledge_base.dart';
+export 'package:salesiq_mobilisten/salesiq_screen.dart';
+export 'package:salesiq_mobilisten/salesiq_trigger.dart';
+export 'package:salesiq_mobilisten/salesiq_visitor.dart';
 export 'package:salesiq_mobilisten/siqtheme.dart';
-export 'package:salesiq_mobilisten/tab.dart';
 export 'package:salesiq_mobilisten/uri/salesiq_uri_scheme.dart';
+export 'package:salesiq_mobilisten_core/salesiq_config.dart';
 export 'package:salesiq_mobilisten_core/salesiq_configuration.dart';
+export 'package:salesiq_mobilisten_core/salesiq_conversation.dart';
 export 'package:salesiq_mobilisten_core/salesiq_core_enums.dart';
 export 'package:salesiq_mobilisten_core/salesiq_department.dart';
+export 'package:salesiq_mobilisten_core/salesiq_font.dart';
+export 'package:salesiq_mobilisten_core/salesiq_trigger.dart';
 
-/// The main class for integrating Zoho SalesIQ Mobilisten SDK in Flutter application.
+/// Provides the main APIs of the Zoho SalesIQ Flutter SDK (Mobilisten). Use it
+/// to initialize the SDK and to access each of its modules.
 class ZohoSalesIQ {
   static final MethodChannel _channel =
       const MethodChannel('salesiq_mobilisten');
 
-  /// Instance of [Launcher] to control the launcher view.
-  static Launcher launcher = Launcher();
+  /// The [Launcher] module, which controls the launcher view.
+  static final Launcher launcher = Launcher();
 
-  /// Instance of [KnowledgeBase] to control the knowledge base and FAQs.
-  static KnowledgeBase knowledgeBase = KnowledgeBase();
+  /// The [KnowledgeBase] module, which controls the Knowledge Base.
+  static final KnowledgeBase knowledgeBase = KnowledgeBase();
 
-  /// Instance of [SalesIQMobilistenNotification] to handle notifications.
-  static SalesIQMobilistenNotification notification =
+  /// The [SalesIQMobilistenNotification] module, which handles notifications.
+  static final SalesIQMobilistenNotification notification =
       SalesIQMobilistenNotification();
 
-  /// Instance of [Chat] to control the chat module.
-  static Chat chat = Chat();
+  /// The [Chat] module, which controls chat.
+  static final Chat chat = Chat();
 
-  /// Instance of [Conversation] to control the chat module.
-  static Conversation conversation = Conversation();
+  /// The [Conversation] module, which controls conversations.
+  static final Conversation conversation = Conversation();
+
+  /// The [Trigger] module, which supplies visitor data for triggers.
+  static final Trigger trigger = Trigger();
+
+  /// The [Visitor] module, which manages the visitor's information.
+  static final Visitor visitor = Visitor();
+
+  /// The [Homepage] module, which controls the SalesIQ homepage.
+  static final Homepage homepage = Homepage();
+
+  /// The [HelpCenter] module, which works with the Help Center.
+  static final HelpCenter helpCenter = HelpCenter();
+
+  /// The [Tracking] module, which tracks the visitor's footpath.
+  static final Tracking tracking = Tracking();
+
+  /// The [ChatActions] module, which registers and manages custom chat actions.
+  static final ChatActions chatActions = ChatActions();
+
   static const String _mobilistenEventChannel = "mobilistenEventChannel";
   static const String _mobilistenChatEventChannel =
       "mobilistenChatEventChannel";
-  static const String _mobilistenArticleEventChannel =
-      "mobilistenFAQEventChannel";
 
-  /// Stream to receive general mobilisten events.
+  /// The stream that receives the general events of the SDK.
   static final eventChannel =
       EventChannel(_mobilistenEventChannel).receiveBroadcastStream();
 
-  /// Stream to receive mobilisten events related to chat.
+  /// The stream that receives the chat events of the SDK.
   static final chatEventChannel =
       EventChannel(_mobilistenChatEventChannel).receiveBroadcastStream();
 
-  /// Stream to receive events related to the knowledge base.
-  /// See [knowledgeBase.eventChannel] in [knowledgeBase]
-  @Deprecated(
-      'This EventChannel was deprecated after v3.1.2, Use eventChannel() in knowledgeBase instead.')
-  static final articleEventChannel =
-      EventChannel(_mobilistenArticleEventChannel).receiveBroadcastStream();
-
-  /// Initializes Mobilisten using the [appKey] and [accessKey] generated for the bundle ID/package name of an application.
-  static Future<Null> init(String appKey, String accessKey) async {
+  /// Initializes the SDK with the App Key and Access Key of your app.
+  ///
+  /// - [appKey]: The App Key that SalesIQ generates for the bundle ID or
+  ///   package name of your app.
+  /// - [accessKey]: The Access Key that SalesIQ generates for the bundle ID or
+  ///   package name of your app.
+  @Deprecated('Use ZohoSalesIQ.initialize(SalesIQConfiguration) instead.')
+  static Future<void> init(String appKey, String accessKey) async {
     Map<String, dynamic> args = <String, dynamic>{};
     args.putIfAbsent("appKey", () => appKey);
     args.putIfAbsent("accessKey", () => accessKey);
     await _channel.invokeMethod('init', args);
   }
 
-  /// Initializes Mobilisten using the [SalesIQConfiguration] object.
-  static Future<Null> initialize(SalesIQConfiguration configuration) async {
+  /// Initializes the SDK with the given [configuration].
+  ///
+  /// - [configuration]: The [SalesIQConfiguration] that holds the App Key, the
+  ///   Access Key, and the optional settings of the SDK.
+  static Future<void> initialize(SalesIQConfiguration configuration) async {
     Map<String, dynamic> args = <String, dynamic>{};
     args.putIfAbsent("isNewInitializationFlow", () => true);
     args.putIfAbsent("appKey", () => configuration.appKey);
@@ -92,10 +131,25 @@ class ZohoSalesIQ {
       args.putIfAbsent(
           "callViewMode", () => configuration.androidCallViewMode?.name);
     }
+    if (configuration.fonts != null) {
+      args.putIfAbsent(
+          "fonts",
+          () => <String, dynamic>{
+                "regular": {"path": configuration.fonts?.regular?.path},
+                "medium": {"path": configuration.fonts?.medium?.path},
+              });
+    }
     await _channel.invokeMethod('init', args);
   }
 
-  /// sets the custom font to be used inside the Mobilisten UI.
+  /// Sets the custom font that the SDK uses in its UI. This works only on
+  /// Android. Custom fonts are not available on iOS.
+  ///
+  /// To set fonts when the SDK starts, pass them in
+  /// `SalesIQConfiguration.fonts` when you call [initialize]. Use this method
+  /// to change them at runtime.
+  ///
+  /// - [font]: The [SalesIQFont] that holds the regular and medium font files.
   static void setCustomFont(SalesIQFont font) async {
     Map<String, dynamic> map = <String, dynamic>{};
     Map<String, dynamic> regular = <String, dynamic>{};
@@ -107,176 +161,236 @@ class ZohoSalesIQ {
     await _channel.invokeMethod('setCustomFont', map);
   }
 
-  /// This API is used to present the Mobilisten UI.
-  static Future<bool> present([SIQTab? tab = null, String? id = null]) async {
-    Map<String, dynamic> args = <String, dynamic>{};
-    args.putIfAbsent("tab", () => tab?.toString());
-    args.putIfAbsent("id", () => id);
-    return await _channel
-        .invokeMethod<bool>('present', args)
-        .then((value) => value ?? false);
+  /// Opens the SDK's UI.
+  ///
+  /// To open a specific screen, pass [screen]. Use [SIQConversationScreen] to
+  /// open a conversation or the conversation list. Use [SIQKnowledgeBaseScreen]
+  /// to open Knowledge Base articles or FAQs. If you leave out [screen], the SDK
+  /// opens the same way as when the visitor taps the launcher.
+  ///
+  /// To skip the homepage when the visitor navigates back, set [showHomepage]
+  /// to `false`.
+  ///
+  /// - [screen]: The screen to open. Pass `null` to open the SDK the same way
+  ///   as a tap on the launcher.
+  /// - [showHomepage]: Whether the homepage appears when the visitor navigates
+  ///   back. The default is `true`.
+  static Future<void> present(
+      {SIQScreen? screen, bool showHomepage = true}) async {
+    await _channel.invokeMethod('presentScreen', <String, dynamic>{
+      'screen': screen?.toMap(),
+      'showHomepage': showHomepage,
+    });
   }
 
-  /// This API controls the behaviour of url opening behaviour
+  /// Controls whether the SDK opens the URLs that are shared in chat.
+  ///
+  /// - [openUrl]: Whether the SDK opens the URLs. Pass `false` to handle them
+  ///   in your app instead.
   static void shouldOpenUrl(bool openUrl) {
     _channel.invokeMethod('shouldOpenUrl', openUrl);
   }
 
-  /// Controls the visibility of the default launcher using the value provided for [show].
+  /// Shows or hides the default launcher.
+  ///
+  /// - [show]: Whether the launcher is visible.
   @Deprecated(
       'This method was deprecated after v4.0.0, Use launcher.show() method instead.')
-  static Future<Null> showLauncher(bool show) async {
-    await _channel.invokeMethod('showLauncher', show);
+  static void showLauncher(bool show) {
+    _channel.invokeMethod('showLauncher', show);
   }
 
-  /// Sets the language used by Mobilisten using the language code provided in [language].
-  static Future<Null> setLanguage(String language) async {
-    await _channel.invokeMethod('setLanguage', language);
+  /// Sets the language of the SDK.
+  ///
+  /// - [language]: The language code, such as `en` or `fr`.
+  static void setLanguage(String language) {
+    _channel.invokeMethod('setLanguage', language);
   }
 
-  /// Sets the department to which all chat requests are routed by default.
-  static Future<Null> setDepartment(String department) async {
-    await _channel.invokeMethod('setDepartment', department);
+  /// Sets the department that all chat requests are routed to by default.
+  ///
+  /// - [department]: The name of the department.
+  static void setDepartment(String department) {
+    _channel.invokeMethod('setDepartment', department);
   }
 
-  /// Sets the list of departments to which chat requests may be routed.
-  static Future<Null> setDepartments(List<String> departmentList) async {
-    await _channel.invokeMethod('setDepartments', departmentList);
+  /// Sets the departments that chat requests can be routed to.
+  ///
+  /// - [departmentList]: The names of the departments.
+  static void setDepartments(List<String> departmentList) {
+    _channel.invokeMethod('setDepartments', departmentList);
   }
 
-  /// Prefills the text provided as [question] in the chat input field for a new chat window.
-  static Future<Null> setQuestion(String question) async {
-    await _channel.invokeMethod('setQuestion', question);
+  /// Fills the chat input field of a new chat window with a question.
+  ///
+  /// - [question]: The text to fill in the chat input field.
+  static void setQuestion(String question) {
+    _channel.invokeMethod('setQuestion', question);
   }
 
-  /// Automatically attempts to starts a chat using the text provided in [question] as the question.
+  /// Tries to start a chat automatically with the given question.
+  ///
+  /// - [question]: The question that the chat starts with.
   @Deprecated(
       'This method was deprecated after v6.1.0, Use chat.start() method instead.')
-  static Future<Null> startChat(String question) async {
-    await _channel.invokeMethod('startChat', question);
+  static void startChat(String question) {
+    _channel.invokeMethod('startChat', question);
   }
 
-  /// Enables or disables conversation history using the value provided for [visibility].
-  static Future<Null> setConversationVisibility(bool visibility) async {
-    await _channel.invokeMethod('setConversationVisibility', visibility);
+  /// Turns the conversation history on or off.
+  ///
+  /// - [visibility]: Whether the conversation history is visible.
+  @Deprecated('Use ZohoSalesIQ.conversation.setVisibility() instead.')
+  static void setConversationVisibility(bool visibility) {
+    _channel.invokeMethod('setConversationVisibility', visibility);
   }
 
-  /// Sets the title for the conversations list.
-  static Future<Null> setConversationListTitle(String title) async {
-    await _channel.invokeMethod('setConversationListTitle', title);
+  /// Sets the title of the conversation list.
+  ///
+  /// - [title]: The title to show at the top of the conversation list.
+  static void setConversationListTitle(String title) {
+    _channel.invokeMethod('setConversationListTitle', title);
   }
 
-  /// Enables or disables the FAQs/the Knowledge base using the value provided for [visibility].
-  /// See [knowledgeBase.setVisibility(type, shouldShow)] in [knowledgeBase]
-  @Deprecated(
-      'This method was deprecated after v3.1.2, Use knowledgeBase.setVisibility() method instead.')
-  static Future<Null> setFAQVisibility(bool visibility) async {
-    await _channel.invokeMethod('setFAQVisibility', visibility);
-  }
-
-  /// Registers a visitor using the unique ID provided for [registerID].
-  /// Once registered, conversations may be restored and synced across multiple devices that are registered with the same [registerID].
-  /// Use the API during a `login` operation to set the user's session.
+  /// Registers a visitor with a unique ID. After registration, the visitor's
+  /// conversations can be restored and synced across all devices that are
+  /// registered with the same ID. Call this method when the visitor logs in,
+  /// to set their session. To set their profile details, call `updateProfile`
+  /// on [visitor].
+  ///
+  /// - [registerID]: The ID of the visitor. It must be unique to each visitor,
+  ///   and it must never change. Do not pass a value that others can find or
+  ///   guess, such as a plain user ID, email address, or phone number.
+  ///   Instead, pass a hashed or encrypted form of the ID.
   static Future<dynamic> registerVisitor(String registerID) async {
     return await _channel.invokeMethod('registerVisitor', registerID);
   }
 
-  /// Unregisters and clears conversations and data for the current user.
-  /// Use the API during a `logout` operation to clear data.
-  static Future<Null> unregisterVisitor() async {
+  /// Unregisters the current visitor and clears their conversations and data.
+  /// Call this method when the visitor logs out, to clear their data.
+  static Future<void> unregisterVisitor() async {
     await _channel.invokeMethod('unregisterVisitor');
   }
 
-  /// Sets the current page title to be shown in the visitor footpath on the SalesIQ console.
+  /// Sets the title of the current page, which appears in the visitor's
+  /// footpath in the SalesIQ console.
+  ///
+  /// - [pageTitle]: The title of the screen that the visitor is on.
+  @Deprecated('Use ZohoSalesIQ.tracking.setPageTitle() instead.')
   static void setPageTitle(String pageTitle) async {
     await _channel.invokeMethod('setPageTitle', pageTitle);
   }
 
-  /// Performs a custom action using the action name provided in [actionName].
-  static Future<Null> performCustomAction(String actionName,
-      [@Deprecated(
-          "This param was deprecated after v6.4.0, Use ZohoSalesIQ.chat.initiateWithTrigger() method instead.")
-      bool shouldOpenChatWindow = false]) async {
+  /// Performs a custom action.
+  ///
+  /// - [actionName]: The name of the custom action, as it is set in your
+  ///   triggers.
+  @Deprecated('Use ZohoSalesIQ.visitor.performCustomAction() instead.')
+  static void performCustomAction(String actionName) {
     Map<String, dynamic> arguments = <String, dynamic>{};
     arguments.putIfAbsent("action_name", () => actionName);
-    arguments.putIfAbsent(
-        "should_open_chat_window", () => shouldOpenChatWindow);
-    await _channel.invokeMethod('performCustomAction', arguments);
+    _channel.invokeMethod('performCustomAction', arguments);
   }
 
-  /// Enables in-app notifications from Mobilisten if previously disabled.
-  /// In-app notifications are `enabled` by default.
-  static Future<Null> enableInAppNotification() async {
-    await _channel.invokeMethod('enableInAppNotification');
+  /// Turns in-app notifications from the SDK back on, if they were turned off.
+  /// In-app notifications are on by default.
+  @Deprecated(
+      'Use ZohoSalesIQ.notification.enableInAppNotification(true) instead.')
+  static void enableInAppNotification() {
+    _channel.invokeMethod('enableInAppNotification', true);
   }
 
-  /// Disables in-app notifications from Mobilisten.
-  static Future<Null> disableInAppNotification() async {
-    await _channel.invokeMethod('disableInAppNotification');
+  /// Turns off in-app notifications from the SDK.
+  @Deprecated(
+      'Use ZohoSalesIQ.notification.enableInAppNotification(false) instead.')
+  static void disableInAppNotification() {
+    _channel.invokeMethod('enableInAppNotification', false);
   }
 
-  /// Sets the operator to whom all chat requests need to be routed using the provided [email].
-  static Future<Null> setOperatorEmail(String email) async {
-    await _channel.invokeMethod('setOperatorEmail', email);
+  /// Routes all chat requests to one operator.
+  ///
+  /// - [email]: The email address of the operator.
+  @Deprecated('Use ZohoSalesIQ.chat.setOperatorEmail() instead.')
+  static void setOperatorEmail(String email) {
+    _channel.invokeMethod('setOperatorEmail', email);
   }
 
-  /// Opens the Mobilisten UI. Invoke this API only after initialization is complete.
-  static Future<Null> show() async {
-    await _channel.invokeMethod('show');
+  /// Opens the SDK's UI. Call this method only after the SDK is initialized.
+  @Deprecated('Use ZohoSalesIQ.present() instead.')
+  static void show() {
+    _channel.invokeMethod('show');
   }
 
-  /// Opens the chat window for a specified chat if provided the [chatID].
-  static Future<Null> openChatWithID(String chatID) async {
-    await _channel.invokeMethod('openChatWithID', chatID);
-  }
-
-  /// This method is used to refresh the launcher, it brings the launcher view to the front.
+  /// Refreshes the launcher and brings the launcher view to the front.
+  @Deprecated('Use ZohoSalesIQ.launcher.refreshLauncher() instead.')
   void refreshLauncher() {
     _channel.invokeMethod('refreshLauncher');
   }
 
-  /// Opens a new chat window for creating a new chat.
-  static Future<Null> openNewChat() async {
-    await _channel.invokeMethod('openNewChat');
+  /// Shows or hides an offline banner when all departments are offline. Use
+  /// this method only when the chat waiting time is set to `Infinite`.
+  ///
+  /// - [show]: Whether the offline banner appears.
+  @Deprecated('Use ZohoSalesIQ.chat.showOfflineMessage() instead.')
+  static void showOfflineMessage(bool show) {
+    _channel.invokeMethod('showOfflineMessage', show);
   }
 
-  /// Shows an offline banner if all departments are offline.
-  /// This API is intended for use only when then chat waiting time is set to `Infinite`.
-  static Future<Null> showOfflineMessage(bool show) async {
-    await _channel.invokeMethod('showOfflineMessage', show);
-  }
-
-  /// Ends the specified chat if provided the [chatID].
-  static Future<Null> endChat(String chatID) async {
-    await _channel.invokeMethod('endChat', chatID);
+  /// Ends a chat.
+  ///
+  /// - [chatID]: The ID of the chat to end.
+  @Deprecated('Use ZohoSalesIQ.chat.end() instead.')
+  static void endChat(String chatID) {
+    _channel.invokeMethod('end', chatID);
   }
 
   /// Sets the visitor's name.
-  static Future<Null> setVisitorName(String visitorName) async {
-    await _channel.invokeMethod('setVisitorName', visitorName);
+  ///
+  /// - [visitorName]: The name of the visitor.
+  @Deprecated(
+      'This method is deprecated in v7.0.0, Use visitor.updateProfile() method instead.')
+  static void setVisitorName(String visitorName) {
+    _channel.invokeMethod('setVisitorName', visitorName);
   }
 
-  /// Sets the visitor's email.
-  static Future<Null> setVisitorEmail(String visitorEmail) async {
-    await _channel.invokeMethod('setVisitorEmail', visitorEmail);
+  /// Sets the visitor's email address.
+  ///
+  /// - [visitorEmail]: The email address of the visitor.
+  @Deprecated(
+      'This method is deprecated in v7.0.0, Use visitor.updateProfile() method instead.')
+  static void setVisitorEmail(String visitorEmail) {
+    _channel.invokeMethod('setVisitorEmail', visitorEmail);
   }
 
   /// Sets the visitor's contact number.
-  static Future<Null> setVisitorContactNumber(String contactNumber) async {
-    await _channel.invokeMethod('setVisitorContactNumber', contactNumber);
+  ///
+  /// - [contactNumber]: The phone number of the visitor.
+  @Deprecated(
+      'This method is deprecated in v7.0.0, Use visitor.updateProfile() method instead.')
+  static void setVisitorContactNumber(String contactNumber) {
+    _channel.invokeMethod('setVisitorContactNumber', contactNumber);
   }
 
-  /// Sets the visitor's custom information as [key], [value] pairs.
-  static Future<Null> setVisitorAddInfo(String key, String value) async {
+  /// Adds one item of custom information about the visitor.
+  ///
+  /// - [key]: The name of the information, such as `Plan`.
+  /// - [value]: The value of the information, such as `Premium`.
+  @Deprecated(
+      'This method is deprecated in v7.0.0, Use visitor.updateProfile() method instead.')
+  static void setVisitorAddInfo(String key, String value) {
     Map<String, dynamic> addInfo = <String, dynamic>{};
     addInfo.putIfAbsent("key", () => key);
     addInfo.putIfAbsent("value", () => value);
-    await _channel.invokeMethod('setVisitorAddInfo', addInfo);
+    _channel.invokeMethod('setVisitorAddInfo', addInfo);
   }
 
   /// Sets the visitor's secondary location.
-  static Future<Null> setVisitorLocation(
-      SIQVisitorLocation locationDetails) async {
+  ///
+  /// - [locationDetails]: The [SIQVisitorLocation] that holds the coordinates
+  ///   and the address of the location.
+  @Deprecated(
+      'This method is deprecated in v7.0.0, Use visitor.updateProfile() method instead.')
+  static void setVisitorLocation(SIQVisitorLocation locationDetails) {
     Map<String, dynamic> location = <String, dynamic>{};
     location.putIfAbsent("latitude", () => locationDetails.latitude);
     location.putIfAbsent("longitude", () => locationDetails.longitude);
@@ -285,105 +399,140 @@ class ZohoSalesIQ {
     location.putIfAbsent("country", () => locationDetails.country);
     location.putIfAbsent("countryCode", () => locationDetails.countryCode);
     location.putIfAbsent("zipCode", () => locationDetails.zipCode);
-    await _channel.invokeMethod('setVisitorLocation', location);
+    _channel.invokeMethod('setVisitorLocation', location);
   }
 
-  /// Sets the title displayed in the chat window prior to starting a conversation.
-  static Future<Null> setChatTitle(String chatTitle) async {
-    await _channel.invokeMethod('setChatTitle', chatTitle);
+  /// Sets the title that appears in the chat window before a conversation
+  /// starts.
+  ///
+  /// - [chatTitle]: The title of the chat window.
+  @Deprecated('Use ZohoSalesIQ.chat.setTitle() instead.')
+  static void setChatTitle(String chatTitle) {
+    _channel.invokeMethod('setChatTitle', chatTitle);
   }
 
-  /// Sets the overall theme color used in the iOS platform.
-  static Future<Null> setThemeColorForiOS(String hexColor) async {
-    await _channel.invokeMethod('setThemeColorForiOS', hexColor);
+  /// Sets the overall theme color of the SDK on iOS.
+  ///
+  /// - [hexColor]: The color as a hex string, such as `#2C6ECB`.
+  static void setThemeColorForiOS(String hexColor) {
+    _channel.invokeMethod('setThemeColorForiOS', hexColor);
   }
 
-  /// Sets the given theme in the Android platform.
-  static Future<Null> setThemeForAndroid(String id) async {
-    await _channel.invokeMethod('setThemeForAndroid', id);
+  /// Sets the theme of the SDK on Android to one of your style resources.
+  ///
+  /// - [id]: The name of the style resource in your Android app.
+  static void setThemeForAndroid(String id) {
+    _channel.invokeMethod('setThemeForAndroid', id);
   }
 
-  /// Enables showing the operator's image in the default launcher.
-  static Future<Null> showOperatorImageInLauncher(bool show) async {
-    await _channel.invokeMethod('showOperatorImageInLauncher', show);
+  /// Shows or hides the operator's image in the default launcher.
+  ///
+  /// - [show]: Whether the operator's image is visible.
+  @Deprecated('Use ZohoSalesIQ.launcher.showOperatorImage() instead.')
+  static void showOperatorImageInLauncher(bool show) {
+    _channel.invokeMethod('showOperatorImage', show);
   }
 
-  /// Enables or disables the display of sender images for incoming messages based on the value provided for [show].
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Shows or hides the sender images of incoming messages.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
+  ///
+  /// - [show]: Whether the sender images are visible.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> showOperatorImageInChat(bool show) async {
-    await _channel.invokeMethod('showOperatorImageInChat', show);
+  static void showOperatorImageInChat(bool show) {
+    _channel.invokeMethod('showOperatorImageInChat', show);
   }
 
-  /// Enables or disables showing the visitor name _if available_ as the sender name for outgoing messages within chat.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Shows or hides the visitor's name as the sender name of outgoing messages
+  /// in chat. The name appears only if it is available.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
+  ///
+  /// - [visibility]: Whether the visitor's name is visible.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> setVisitorNameVisibility(bool visibility) async {
-    await _channel.invokeMethod('setVisitorNameVisibility', visibility);
+  static void setVisitorNameVisibility(bool visibility) {
+    _channel.invokeMethod('setVisitorNameVisibility', visibility);
   }
 
-  /// Enables or disables the option to provide feedback for a chat once ended.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns the option to give feedback for a chat after it ends on or off.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
+  ///
+  /// - [visibility]: Whether the feedback option is visible.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> setFeedbackVisibility(bool visibility) async {
-    await _channel.invokeMethod('setFeedbackVisibility', visibility);
+  static void setFeedbackVisibility(bool visibility) {
+    _channel.invokeMethod('setFeedbackVisibility', visibility);
   }
 
-  /// Enables or disables the option to provide rating for a chat once ended.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns the option to rate a chat after it ends on or off.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
+  ///
+  /// - [visibility]: Whether the rating option is visible.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> setRatingVisibility(bool visibility) async {
-    await _channel.invokeMethod('setRatingVisibility', visibility);
+  static void setRatingVisibility(bool visibility) {
+    _channel.invokeMethod('setRatingVisibility', visibility);
   }
 
-  /// Sets the theme for iOS using the [SIQTheme] object.
-  static Future<Null> setThemeForiOS(SIQTheme theme) async {
-    await _channel.invokeMethod('setThemeColor', theme.toMap());
+  /// Sets the theme of the SDK on iOS.
+  ///
+  /// - [theme]: The [SIQTheme] that holds the colors to apply.
+  static void setThemeForiOS(SIQTheme theme) {
+    _channel.invokeMethod('setThemeColor', theme.toMap());
   }
 
-  /// Enables the option to capture screenshots from the attachments menu.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns on the option to capture screenshots from the attachments menu.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> enableScreenshotOption() async {
-    await _channel.invokeMethod('enableScreenshotOption');
+  static void enableScreenshotOption() {
+    _channel.invokeMethod('enableScreenshotOption');
   }
 
-  /// Disables the option to capture screenshots fromm the attachments menu.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns off the option to capture screenshots from the attachments menu.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> disableScreenshotOption() async {
-    await _channel.invokeMethod('disableScreenshotOption');
+  static void disableScreenshotOption() {
+    _channel.invokeMethod('disableScreenshotOption');
   }
 
-  /// Enables the pre-chat form if previously disables. Pre-chat forms are `enabled` by default.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns the pre-chat form back on, if it was turned off. Pre-chat forms are
+  /// on by default.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> enablePreChatForms() async {
-    await _channel.invokeMethod('enablePreChatForms');
+  static void enablePreChatForms() {
+    _channel.invokeMethod('enablePreChatForms');
   }
 
-  /// Disables the pre-chat form.
-  /// See [chat.setVisibility(chatComponent, visible)] in [chat]
+  /// Turns off the pre-chat form.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.chat.setVisibility()` instead.
   @Deprecated(
       'This method was deprecated since v6.3.1, Use [chat.setVisibility] method instead.')
-  static Future<Null> disablePreChatForms() async {
-    await _channel.invokeMethod('disablePreChatForms');
+  static void disablePreChatForms() {
+    _channel.invokeMethod('disablePreChatForms');
   }
 
-  /// Returns a list of chats (Instances of [SIQChat]).
+  /// Returns the visitor's chats, as [SIQChat] instances.
   static Future<List<SIQChat>> getChats() async {
     final List? mapList = await _channel.invokeMethod<List>('getChats');
     return _getChatObjectList(mapList);
   }
 
-  /// Returns a list of chats (Instances of [SIQChat]) whose status matches [chatStatus].
+  /// Returns the visitor's chats that have the given status, as [SIQChat]
+  /// instances.
+  ///
+  /// - [chatStatus]: The status of the chats to return, such as
+  ///   [SIQChatStatus.open].
   static Future<List<SIQChat>> getChatsWithFilter(
       SIQChatStatus chatStatus) async {
     final List? mapList = await _channel.invokeMethod(
@@ -391,43 +540,19 @@ class ZohoSalesIQ {
     return _getChatObjectList(mapList);
   }
 
-  /// Returns a list of articles (Instances of [SIQArticle]).
-  /// See [knowledgeBase.getResources(type)] in [knowledgeBase]
-  @Deprecated(
-      'This method was deprecated after v3.1.2, Use knowledgeBase.getResources() method instead.')
-  static Future<List<SIQArticle>> getArticles() async {
-    final List? articleList = await _channel.invokeMethod('getArticles');
-    return _getArticleObjectList(articleList);
-  }
-
-  /// Returns a list of articles (Instances of [SIQArticle]) belonging to a specific category if provided a [categoryID].
-  /// See [knowledgeBase.getResources(type)] in [knowledgeBase]
-  @Deprecated(
-      'This method was deprecated after v3.1.2, Use knowledgeBase.getResources() method instead.')
-  static Future<List<SIQArticle>> getArticlesWithCategoryID(
-      String categoryID) async {
-    final List? articleList =
-        await _channel.invokeMethod('getArticlesWithCategoryID', categoryID);
-    return _getArticleObjectList(articleList);
-  }
-
-  /// Returns a list of article categories (Instances of [SIQArticleCategory]).
-  /// See [knowledgeBase.getCategories(type)] in [knowledgeBase]
-  @Deprecated(
-      'This method was deprecated after v3.1.2, Use knowledgeBase.getCategories() method instead.')
-  static Future<List<SIQArticleCategory>> getArticleCategories() async {
-    final List? categoryList =
-        await _channel.invokeMethod('getArticleCategories');
-    return _getArticleCategoryObjectList(categoryList);
-  }
-
-  /// Returns a list of departments (Instances of [SIQDepartment]).
+  /// Returns the departments, as [SIQDepartment] instances.
+  @Deprecated('Use ZohoSalesIQ.conversation.getDepartments() instead.')
   static Future<List<SIQDepartment>> getDepartments() async {
     final List? deptList = await _channel.invokeMethod('getDepartments');
     return _getDepartmentObjectList(deptList);
   }
 
-  /// Returns the base64 representation of an attender image for the given attender ID.
+  /// Returns the image of an attender, as a base64 string.
+  ///
+  /// - [attenderID]: The ID of the operator or bot who attends the chat.
+  /// - [fetchDefaultImage]: Whether to return the default image when the
+  ///   attender has no image of their own.
+  @Deprecated('Use ZohoSalesIQ.chat.fetchAttenderImage() instead.')
   static Future<String> fetchAttenderImage(
       String attenderID, bool fetchDefaultImage) async {
     Map<String, dynamic> details = <String, dynamic>{};
@@ -439,98 +564,152 @@ class ZohoSalesIQ {
     return image;
   }
 
-  /// Opens an article from the knowledge base using the [articleID].
-  /// See [knowledgeBase.openResource(type, id)] in [knowledgeBase]
-  @Deprecated(
-      'This method was deprecated after v3.1.2, Use knowledgeBase.openResource() method instead.')
-  static Future<String> openArticle(String articleID) async {
-    final String articleList = await _channel
-        .invokeMethod<String>('openArticle', articleID)
-        .then((value) => value ?? "");
-    return articleList;
+  /// Registers a chat action for use in cards. The visitor triggers the action
+  /// by tapping it on an operator or bot card.
+  ///
+  /// - [actionName]: The name of the chat action, as it is set in the SalesIQ
+  ///   console.
+  @Deprecated('Use ZohoSalesIQ.chatActions.register() instead.')
+  static void registerChatAction(String actionName) {
+    _channel.invokeMethod('registerChatAction', actionName);
   }
 
-  /// Registers a chat action to be used in display-cards using an action name.
-  static Future<Null> registerChatAction(String actionName) async {
-    await _channel.invokeMethod('registerChatAction', actionName);
+  /// Unregisters a chat action.
+  ///
+  /// - [actionName]: The name of the chat action to unregister.
+  @Deprecated('Use ZohoSalesIQ.chatActions.unregister() instead.')
+  static void unregisterChatAction(String actionName) {
+    _channel.invokeMethod('unregisterChatAction', actionName);
   }
 
-  /// Unregisters a chat action to be used in display-cards using an action name.
-  static Future<Null> unregisterChatAction(String actionName) async {
-    await _channel.invokeMethod('unregisterChatAction', actionName);
+  /// Unregisters all the registered chat actions.
+  @Deprecated('Use ZohoSalesIQ.chatActions.unregisterAll() instead.')
+  static void unregisterAllChatActions() {
+    _channel.invokeMethod('unregisterAllChatActions');
   }
 
-  /// Unregisters all registered chat action to be used in display-cards.
-  static Future<Null> unregisterAllChatActions() async {
-    await _channel.invokeMethod('unregisterAllChatActions');
+  /// Sets how long the SDK waits for any chat action to complete.
+  ///
+  /// - [timeout]: The time to wait, in seconds.
+  @Deprecated('Use ZohoSalesIQ.chatActions.setTimeout() instead.')
+  static void setChatActionTimeout(int timeout) {
+    _channel.invokeMethod('setChatActionTimeout', timeout);
   }
 
-  /// Sets the timeout for all chat actions.
-  static Future<Null> setChatActionTimeout(int timeout) async {
-    await _channel.invokeMethod('setChatActionTimeout', timeout);
-  }
-
-  /// Marks a chat action as complete provided the [actionUUID].
+  /// Marks a chat action as complete.
+  ///
+  /// - [actionUUID]: The unique ID of the chat action, from the
+  ///   `performChatAction` event.
   @Deprecated('This method was deprecated after v1.0.5,'
       'Use sendEvent(event, values) method instead.')
-  static Future<Null> completeChatAction(String actionUUID) async {
-    await _channel.invokeMethod('completeChatAction', actionUUID);
+  static void completeChatAction(String actionUUID) {
+    _channel.invokeMethod('completeChatAction', actionUUID);
   }
 
-  /// Enables push notifications for iOS using [token], [isTestDevice] and [productionMode].
-  /// Set [isTestDevice] to `false` and [productionMode] to `true` before moving the app to production.
-  static Future<Null> enablePushForiOS(
-      String token, bool isTestDevice, bool productionMode) async {
+  /// Turns on push notifications for iOS with the given [token],
+  /// [isTestDevice], and [productionMode]. Before you release the app to
+  /// production, set [isTestDevice] to `false` and [productionMode] to `true`.
+  ///
+  /// - [token]: The APNs device token.
+  /// - [isTestDevice]: Whether the device is a test device.
+  static Future<void> enablePushForiOS(
+      String token, bool isTestDevice, bool productionMode) {
     Map<String, dynamic> args = <String, dynamic>{};
     args.putIfAbsent("token", () => token);
     args.putIfAbsent("isTestDevice", () => isTestDevice);
     args.putIfAbsent("productionMode", () => productionMode);
-    await _channel.invokeMethod('enablePushForiOS', args);
+    return _channel.invokeMethod('enablePushForiOS', args);
   }
 
-  /// Processes the content of push notifications in response to a the tap action in iOS.
-  /// Use this API only if push notification configuration is to be done manually in dart.
-  static Future<Null> handleNotificationResponseForiOS(Map userInfo) async {
-    await _channel.invokeMethod('handleNotificationResponseForiOS', userInfo);
+  /// Processes the content of a push notification on iOS. It no longer opens
+  /// the chat, so it does the same as [processNotificationWithInfoForiOS]. To
+  /// handle a tap, or the `Reply`, `Accept`, and `Decline` actions, use
+  /// [SalesIQMobilistenNotification.handlePushNotificationAction], which is
+  /// the only method that opens the chat.
+  ///
+  /// - [userInfo]: The `userInfo` dictionary of the notification that the
+  ///   visitor tapped.
+  @Deprecated('Use ZohoSalesIQ.processNotificationWithInfoForiOS() instead. '
+      'To open the chat from a tap, use '
+      'ZohoSalesIQ.notification.handlePushNotificationAction().')
+  static Future<void> handleNotificationResponseForiOS(Map userInfo) {
+    return _channel.invokeMethod('handleNotificationResponseForiOS', userInfo);
   }
 
-  /// Processes the content of push notification received for iOS.
-  /// Use this API only if push notification configuration is to be done manually in dart.
-  static Future<Null> processNotificationWithInfoForiOS(Map userInfo) async {
-    await _channel.invokeMethod('processNotificationWithInfoForiOS', userInfo);
+  /// Processes the content of a push notification that the app receives on
+  /// iOS. Use this method only when you set up push notifications manually in
+  /// Dart.
+  ///
+  /// It handles a delivered notification only and never opens the chat. When
+  /// the visitor taps the notification, call
+  /// [SalesIQMobilistenNotification.handlePushNotificationAction] instead.
+  ///
+  /// - [userInfo]: The `userInfo` dictionary of the notification that the app
+  ///   received.
+  static Future<void> processNotificationWithInfoForiOS(Map userInfo) {
+    return _channel.invokeMethod('processNotificationWithInfoForiOS', userInfo);
   }
 
-  /// Marks a chat action as complete provided the [actionUUID], completion state and the message to be shown upon completion.
+  /// Marks a chat action as complete, with a result and a message.
+  ///
+  /// - [actionUUID]: The unique ID of the chat action, from the
+  ///   `performChatAction` event.
+  /// - [state]: Whether the action succeeded.
+  /// - [message]: The message that the visitor sees when the action
+  ///   completes.
   @Deprecated('This method was deprecated after v1.0.5, '
       'Use sendEvent(event, values) method instead.')
-  static Future<Null> completeChatActionWithMessage(
-      String actionUUID, bool state, String message) async {
+  static void completeChatActionWithMessage(
+      String actionUUID, bool state, String message) {
     Map<String, dynamic> chatActionDetails = <String, dynamic>{};
     chatActionDetails.putIfAbsent("actionUUID", () => actionUUID);
     chatActionDetails.putIfAbsent("state", () => state);
     chatActionDetails.putIfAbsent("message", () => message);
-    await _channel.invokeMethod(
-        'completeChatActionWithMessage', chatActionDetails);
+    _channel.invokeMethod('completeChatActionWithMessage', chatActionDetails);
   }
 
-  /// A Boolean value used to determine whether a visitor can start multiple parallel open chats.
+  /// Returns whether the visitor is restricted from starting more than one open
+  /// chat at the same time.
+  @Deprecated('Use ZohoSalesIQ.chat.isMultipleOpenChatRestricted instead.')
   static Future<bool> get isMultipleOpenChatRestricted async {
     return await _channel
         .invokeMethod<bool>('isMultipleOpenChatRestricted')
         .then((value) => value ?? false);
   }
 
-  /// An integer value representing the number of unread messages.
+  /// Returns the number of unread messages.
+  ///
+  /// In newer versions, use `ZohoSalesIQ.notification.getBadgeCount()`
+  /// instead.
+  @Deprecated('Use ZohoSalesIQ.notification.getBadgeCount() instead.')
   static Future<int> get chatUnreadCount async {
     return await _channel
         .invokeMethod<int>('getChatUnreadCount')
         .then((value) => value ?? 0);
   }
 
-  /// Dismisses the Mobilisten UI if it is currently presented.
-  /// This method is used to close the Mobilisten UI.
+  /// Closes the SDK's UI, if it is open.
   static void dismissUI() {
     _channel.invokeMethod('dismissUI');
+  }
+
+  /// Sets a custom ID for the current session.
+  ///
+  /// - [sessionID]: The custom ID of the session.
+  static void setSessionID(String sessionID) {
+    _channel.invokeMethod('setSessionID', sessionID);
+  }
+
+  /// Sets the source of the theme that the SDK applies.
+  ///
+  /// This works only on Android. The iOS SDK has no theme source API, so this
+  /// call has no effect on iOS.
+  ///
+  /// - [source]: Where the theme comes from. Pass [ThemeSource.portal] to use
+  ///   the SalesIQ portal theme, or [ThemeSource.sdk] to use the theme that
+  ///   you set in the SDK.
+  static void setThemeSource(ThemeSource source) {
+    _channel.invokeMethod('setThemeSource', source.name);
   }
 
   static List<SIQChat> _getChatObjectList(List? mapList) {
@@ -545,59 +724,6 @@ class ZohoSalesIQ {
       }
     }
     return chatList;
-  }
-
-  @Deprecated('This method was deprecated after v3.1.2')
-  static List<SIQArticle> _getArticleObjectList(List? mapList) {
-    if (mapList == null) {
-      return [];
-    }
-    List<SIQArticle> articleList = [];
-    for (int i = 0; i < mapList.length; i++) {
-      Map? map = mapList[i] as Map?;
-
-      String? id = map?["id"]?.toString();
-      String name = map?["name"]?.toString() ?? "-";
-      String? categoryId = map?["categoryID"]?.toString();
-      String categoryName = map?["categoryName"]?.toString() ?? "-";
-      int viewCount = map?["viewCount"] as int? ?? 0;
-      int likeCount = map?["likeCount"] as int? ?? 0;
-      int dislikeCount = map?["dislikeCount"] as int? ?? 0;
-      double? createdTimeMS = map?["createdTime"] as double?;
-      double? modifiedTimeMS = map?["modifiedTime"] as double?;
-
-      late DateTime? createdTime =
-          DateTimeUtils.convertDoubleToDateTime(createdTimeMS);
-      late DateTime? modifiedTime =
-          DateTimeUtils.convertDoubleToDateTime(modifiedTimeMS) ?? createdTime;
-
-      if (id != null && categoryId != null) {
-        SIQArticle article = SIQArticle(id, name, categoryId, categoryName,
-            viewCount, likeCount, dislikeCount, createdTime, modifiedTime);
-        articleList.add(article);
-      }
-    }
-    return articleList;
-  }
-
-  @Deprecated('This method was deprecated after v3.1.2')
-  static List<SIQArticleCategory> _getArticleCategoryObjectList(List? mapList) {
-    if (mapList == null) {
-      return [];
-    }
-    List<SIQArticleCategory> categoryList = [];
-    for (int i = 0; i < mapList.length; i++) {
-      Map? map = mapList[i] as Map?;
-      String? id = map?["id"]?.toString();
-      String? name = map?["name"]?.toString();
-      int articleCount = map?["articleCount"] as int? ?? 0;
-      if (id != null && name != null) {
-        SIQArticleCategory category =
-            SIQArticleCategory(id, name, articleCount);
-        categoryList.add(category);
-      }
-    }
-    return categoryList;
   }
 
   static List<SIQDepartment> _getDepartmentObjectList(List? mapList) {
@@ -618,16 +744,13 @@ class ZohoSalesIQ {
     return departmentList;
   }
 
-  /// Sets the order for the bottom navigation tabs inside the SDK
-  static void setTabOrder(List<SIQTab> tabs) {
-    _channel.invokeMethod(
-        'setTabOrder', tabs.map((tab) => tab.toString()).toList());
-  }
-
-  /// Use this API to send events to the SDK with [SIQSendEvent] and it's values
-  /// with respect to the event
-  static Future<Null> sendEvent(
-      final SIQSendEvent eventName, final List<Object> values) async {
+  /// Sends an event to the SDK, such as the result of a chat action.
+  ///
+  /// - [eventName]: The [SIQSendEvent] to send.
+  /// - [values]: The values of the event. Their number and types depend on
+  ///   [eventName].
+  static Future<void> sendEvent(
+      final SIQSendEvent eventName, final List<Object> values) {
     Map<String, Object> map = <String, Object>{};
     map.putIfAbsent("eventName", () => eventName.toString());
     if (eventName == SIQSendEvent.visitorRegistrationFailure) {
@@ -638,19 +761,21 @@ class ZohoSalesIQ {
     } else {
       map.putIfAbsent("values", () => values);
     }
-    await _channel.invokeMethod('sendEvent', map);
+    return _channel.invokeMethod('sendEvent', map);
   }
 
-  /// Sets the properties for the launcher using [LauncherProperties].
-  /// This API is used to customize launcher's mode, y position, sides and icon.
+  /// Sets the properties of the launcher. Use it to customize the mode,
+  /// position, sides, and icons of the launcher.
   ///
-  /// Applies only for Android
+  /// This works only on Android.
+  ///
+  /// - [launcherProperties]: The [LauncherProperties] to apply.
   static void setLauncherPropertiesForAndroid(
       LauncherProperties launcherProperties) {
     Map<String, Object> map = <String, Object>{};
     map.putIfAbsent("mode", () => launcherProperties.mode.toString());
-    if (launcherProperties.y != null) {
-      map.putIfAbsent("y", () => launcherProperties.y!);
+    if (launcherProperties.yFromBottom != null) {
+      map.putIfAbsent("yFromBottom", () => launcherProperties.yFromBottom!);
     }
     if (launcherProperties.horizontalDirection != null) {
       map.putIfAbsent("horizontal_direction",
@@ -660,67 +785,79 @@ class ZohoSalesIQ {
       map.putIfAbsent("vertical_direction",
           () => launcherProperties.verticalDirection.toString());
     }
-    if (launcherProperties.icon != null) {
-      map.putIfAbsent("icon", () => launcherProperties.icon!);
+    if (launcherProperties.chatIcon != null) {
+      map.putIfAbsent("chat_icon", () => launcherProperties.chatIcon!);
+    }
+    if (launcherProperties.callIcon != null) {
+      map.putIfAbsent("call_icon", () => launcherProperties.callIcon!);
+    }
+    if (launcherProperties.createIcon != null) {
+      map.putIfAbsent("create_icon", () => launcherProperties.createIcon!);
+    }
+    if (launcherProperties.closeIcon != null) {
+      map.putIfAbsent("close_icon", () => launcherProperties.closeIcon!);
     }
     _channel.invokeMethod('setLauncherPropertiesForAndroid', map);
   }
 
-  /// This API sets the icon for the notifications created from SDK.
+  /// Makes the SDK theme follow the light or dark mode of the device.
   ///
-  /// Applies only for Android
+  /// This works only on Android.
   ///
-  /// params: resourceName  - specifies the name of the resource
-  ///                         in the drawable folder
-  static void setNotificationIconForAndroid(String resourceName) {
-    _channel.invokeMethod('setNotificationIconForAndroid', resourceName);
-  }
-
-  /// If this API is enabled, the SDK theme will work in sync with system's
-  /// dark/light mode
-  ///
-  /// Applies only for Android
+  /// - [value]: Whether the theme follows the device. Pass `false` to keep
+  ///   the theme that you set.
   static void syncThemeWithOSForAndroid(bool value) {
     _channel.invokeMethod('syncThemeWithOSForAndroid', value);
   }
 
-  /// The android mobilisten debug logs will be printed only when true is set.
-  static void printDebugLogsForAndroid(bool value) {
-    _channel.invokeMethod('printDebugLogsForAndroid', value);
-  }
-
-  /// Registers a localization file for iOS.
+  /// Registers your own localization file for the SDK on iOS.
+  ///
+  /// - [value]: The name of the localization file in your iOS app.
   static void registerLocalizationFileForiOS(String value) {
     _channel.invokeMethod('registerLocalizationFileForiOS', value);
   }
 
-  /// Returns the current communication mode of the SDK.
+  /// Returns the current communication mode of the SDK, or `null` when no mode
+  /// is set.
   static Future<CommunicationMode?> getCommunicationMode() async {
     return await _channel
         .invokeMethod('getCommunicationMode')
         .then((onValue) => CommunicationMode.fromString(onValue));
   }
 
-  /// Handles push notification action for iOS.
-  static Future<Null> handlePushNotificationAction(
-      String actionIdentifier, Map userInfo, String responseText) async {
+  /// Handles an action that the visitor chooses on a push notification on iOS.
+  ///
+  /// - [actionIdentifier]: The identifier of the notification action, such as
+  ///   `Reply`.
+  /// - [userInfo]: The `userInfo` dictionary of the notification.
+  /// - [responseText]: The text that the visitor entered, for a reply action.
+  @Deprecated('This method is deprecated in v7.0.0, Use '
+      'notification.handlePushNotificationAction() method instead.')
+  static Future<void> handlePushNotificationAction(
+      String actionIdentifier, Map userInfo, String responseText) {
     Map<String, dynamic> args = <String, dynamic>{};
     args.putIfAbsent("actionIdentifier", () => actionIdentifier);
     args.putIfAbsent("userInfo", () => userInfo);
     args.putIfAbsent("responseText", () => responseText);
-    await _channel.invokeMethod('handlePushNotificationAction', args);
+    return _channel.invokeMethod('handlePushNotificationAction', args);
   }
 
-  /// Sets the URI scheme for Android.
-  /// This is required to be set if you are using custom URI scheme for your application.
+  /// Sets the URI scheme of your app on Android. If your app uses a custom URI
+  /// scheme, you must set it.
+  ///
+  /// - [uriScheme]: The [SalesIQUriScheme] that describes the links your app
+  ///   handles.
   static void setAndroidUriScheme(SalesIQUriScheme uriScheme) {
     _channel.invokeMethod('setAndroidUriScheme', uriScheme.toMap());
   }
 
-  /// Updates the configuration for SalesIQ SDK using the provided [key] and [value].
-  /// See [SIQConfiguration] enum for available configuration keys.
-  /// Applies for both iOS and Android
-  /// Note: Some configurations may be platform specific.
+  /// Updates a configuration of the SDK. This method works on both iOS and
+  /// Android, but some configurations work on only one platform.
+  ///
+  /// - [key]: The configuration to update. For the available keys, see the
+  ///   [SIQConfiguration] enum.
+  /// - [value]: The new value. Its type depends on [key], such as a `bool` or
+  ///   an `int`.
   static void updateConfiguration(SIQConfiguration key, Object value) {
     Map<String, Object> args = <String, Object>{};
     args.putIfAbsent("key", () => key.name);
@@ -728,9 +865,27 @@ class ZohoSalesIQ {
     _channel.invokeMethod('updateConfiguration', args);
   }
 
-  /// Requests SDK to refresh provider-driven conversation data on demand.
+  /// Sets how long the SDK waits for your data provider to return the fields
+  /// of the given [type]. Pass the time in milliseconds in [millis].
   ///
-  /// Applies currently for Android. On iOS, this is a no-op.
+  /// On iOS, the time applies only when the flag is listed under `FLAGS` in
+  /// `MobilistenConfiguration.plist`.
+  ///
+  /// - [type]: The fields that the timeout applies to, secret fields or
+  ///   display fields.
+  /// - [millis]: The time to wait, in milliseconds.
+  static Future<void> setTimeout(SalesIQTimeoutType type, int millis) async {
+    await _channel.invokeMethod('setTimeout', <String, dynamic>{
+      'type': type.name,
+      'millis': millis,
+    });
+  }
+
+  /// Asks the SDK to call your data provider again for a conversation, and to
+  /// send the new fields. This works on both Android and iOS.
+  ///
+  /// - [type]: The fields to refresh, secret fields or display fields.
+  /// - [conversationId]: The ID of the conversation to refresh.
   static Future<Null> refreshData(
       SalesIQRefreshDataType type, String conversationId) async {
     Map<String, dynamic> args = <String, dynamic>{};
@@ -740,85 +895,157 @@ class ZohoSalesIQ {
   }
 }
 
-/// Data provider payload type to refresh for a specific conversation.
+/// Defines which data provider data to refresh for a conversation.
 enum SalesIQRefreshDataType {
-  /// Refresh secret fields provider data.
+  /// Refreshes the secret fields from the data provider.
   secretFields,
 
-  /// Refresh custom info provider data.
+  /// Refreshes the display fields from the data provider.
   displayFields
 }
 
-/// Configuration keys for SalesIQ SDK
-/// See [updateConfiguration(key, value)] method.
-/// Applies for both iOS and Android
-/// Note: Some configurations may be platform specific.
+/// Defines the configuration keys of the SDK. To use a key, pass it to
+/// `ZohoSalesIQ.updateConfiguration()`. The keys work on both iOS and Android,
+/// but some work on only one platform.
 enum SIQConfiguration {
-  /// Disables neutral ratings in chat feedback.
+  /// Turns off neutral ratings in chat feedback.
   NeutralRatingDisabled,
 
-  /// Enables tracking of storage space used by the SDK.[iOS]
+  /// Shows the total storage space of the device in the visitor information
+  /// on the operator dashboard. This works only on iOS.
   TrackStorageSpace,
 
-  /// Enables tracking of app installation time.[iOS]
+  /// Shows when the app was installed, in the visitor information on the
+  /// operator dashboard. This works only on iOS.
   TrackAppInstalledTime,
 
-  /// Enables tracking of app update time.[iOS]
+  /// Shows when the app was last updated, in the visitor information on the
+  /// operator dashboard. This works only on iOS.
   TrackAppUpdatedTime,
 
-  /// Shows 'End Session' option in in-app notifications.[iOS]
+  /// Shows an in-app notification when a conversation ends. This works only
+  /// on iOS.
   ShowEndSessionInInAppNotification,
 
-  /// Sets the orientation of carousel card properties in chatbot.
-  ChatBotCarousalCardPropertiesOrientation,
+  /// Sets the orientation of the properties in the carousel cards of a bot.
+  ChatBotCarouselCardPropertiesOrientation,
 
-  /// Sets the visibility of images in carousel cards in chatbot.
-  ChatBotCarousalCardImageVisibility,
+  /// Shows or hides the images in the carousel cards of a bot.
+  ChatBotCarouselCardImageVisibility,
 
-  /// Fallback to departments list on reopening the chat window when all departments are offline.
+  /// Shows the list of departments when the visitor reopens the chat window and
+  /// all departments are offline.
   ChatFallbackDepartmentsOnReopenIfOffline,
 
-  /// To hide the alert for credit card masking consent in chat.
+  /// Hides the consent alert for credit card masking in chat.
   HideCreditCardMaskingConsentAlert,
 
-  /// To include visitor information in the conversation info section of the SalesIQ console.
+  /// Includes the visitor's information in the conversation info section of the
+  /// SalesIQ console.
   IncludeVisitorInfoInConversationInfo,
 
-  /// Timeout for getSecretFields provider callback.
+  /// Sets how long the SDK waits for the `getSecretFields` provider callback.
+  /// The value is in milliseconds on both platforms. The default is 5000 ms on
+  /// Android and 2 seconds on iOS.
   SecretFieldsProviderTimeout,
 
-  /// Timeout for getCustomInfo provider callback.
+  /// Sets how long the SDK waits for the `getDisplayFields` provider callback.
+  /// The value is in milliseconds on both platforms. The default is 5000 ms on
+  /// Android and 2 seconds on iOS.
   DisplayFieldsProviderTimeout,
+
+  /// Turns on the homepage back stack when a chat starts through the SDK APIs.
+  /// On Android, it matches
+  /// `SalesIQConfig.EnableHomePageBackStackForChatInitiation`. On iOS, it
+  /// matches the inverse of `dontNeedHomePageInStartFlow`.
+  EnableHomePageBackStackForChatInitiation,
+
+  /// Sets the delay, in milliseconds, before the SDK shows the connection
+  /// banner, such as "Connecting…" or "Waiting for network…". If the connection
+  /// comes back within this delay, the banner does not appear. Pass the delay
+  /// in milliseconds as the value. The default is 3000. This works only on
+  /// Android.
+  ConnectionUIDelayDuration,
+
+  /// Stops the SDK from starting its voice call library. Pass `true` to stop
+  /// it. The default is `false`. This works only on Android.
+  StopAVLibraryInitialization,
+
+  /// Sets how long feedback cards stay before the SDK deletes them. Pass the
+  /// time in milliseconds as an `int`. This setting is meant for testing. By
+  /// default, the SDK uses the time set on the server. This works only on
+  /// Android.
+  FeedbackCardsDeletionExpiryDuration,
+
+  /// Decides whether visitors can reply to individual messages. Pass `false`
+  /// to turn replies off. The default is `true`. This works only on Android.
+  ReplyEnabled,
+
+  /// Decides whether new chats that the visitor starts inside the SDK go
+  /// through the trigger flow. When they do, your triggers can apply to them.
+  /// Pass `false` to turn it off. The default is `true`. This works only on
+  /// Android.
+  AllowTriggersInsideSDKChatWidget
 }
 
+/// A snapshot of a chat that the chat listing APIs return.
 class SIQChat {
+  /// The unique ID of the chat.
   final String? id;
+
+  /// The question that the chat started with, if any.
   final String? question;
+
+  /// The visitor's position in the queue, if the chat is in the queue.
   final int? queuePosition;
 
+  /// The name of the operator who handles the chat, if one is assigned.
   final String? attenderName;
+
+  /// The email address of the operator who handles the chat, if one is
+  /// assigned.
   final String? attenderEmail;
+
+  /// The unique ID of the operator who handles the chat, if one is assigned.
   final String? attenderID;
+
+  /// Whether the current attender is a bot.
   final bool isBotAttender;
 
+  /// The name of the department that handles the chat, if any.
   final String? departmentName;
+
+  /// The current status of the chat.
   final SIQChatStatus status;
+
+  /// The number of unread messages in the chat.
   final int unreadCount;
 
+  /// The text of the last message.
   @Deprecated(
       'lastMessage was deprecated after v2.1.2, Use recentMessage.text instead.')
   final String? lastMessage;
+
+  /// The time of the last message.
   @Deprecated(
       'lastMessageTime was deprecated after v2.1.2, Use recentMessage.time instead.')
   final DateTime? lastMessageTime;
+
+  /// The sender of the last message.
   @Deprecated(
       'lastMessageSender was deprecated after v2.1.2, Use recentMessage.sender instead.')
   final String? lastMessageSender;
+
+  /// The most recent message in the chat, if any.
   final SIQMessage? recentMessage;
 
+  /// The feedback that the visitor gave, if any.
   final String? feedback;
+
+  /// The rating that the visitor gave, if any.
   final String? rating;
 
+  /// Creates a chat snapshot with the given attributes.
   SIQChat(
       this.id,
       this.question,
@@ -837,6 +1064,10 @@ class SIQChat {
       this.feedback,
       this.rating);
 
+  /// Builds an [SIQChat] from the native [map]. Returns `null` when [map] is
+  /// `null`.
+  ///
+  /// - [map]: The chat data that the native SDK sends.
   static SIQChat? fromMap(Map<dynamic, dynamic>? map) {
     if (map != null) {
       String? id = map["id"]?.toString();
@@ -888,146 +1119,163 @@ class SIQChat {
   }
 }
 
+/// A department that the legacy department listing APIs return.
 class SIQDepartment {
+  /// The unique ID of the department.
   final String id;
+
+  /// The display name of the department.
   final String name;
+
+  /// Whether the department is currently available.
   final bool available;
 
+  /// Creates a department with the given [id], [name], and [available] flag.
   SIQDepartment(this.id, this.name, this.available);
 }
 
-/// See [Resource] class .
-@Deprecated(
-    'This class was deprecated after v3.1.2, Use [Resource] class instead.')
-class SIQArticle {
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use id from Resource class instead.')
-  final String id;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use name from Resource class instead.')
-  final String name;
-
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use category from Resource class instead.')
-  final String categoryId;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use category from Resource class instead.')
-  final String categoryName;
-
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use stats from Resource class instead.')
-  final int viewCount;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use stats from Resource class instead.')
-  final int likeCount;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use stats from Resource class instead.')
-  final int dislikeCount;
-
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use createdTime from Resource class instead.')
-  final DateTime? createdTime;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use modifiedTime from Resource class instead.')
-  final DateTime? modifiedTime;
-
-  SIQArticle(
-      this.id,
-      this.name,
-      this.categoryId,
-      this.categoryName,
-      this.viewCount,
-      this.likeCount,
-      this.dislikeCount,
-      this.createdTime,
-      this.modifiedTime);
-}
-
-/// See [ResourceCategory] class .
-@Deprecated(
-    'This class was deprecated after v3.1.2, Use Resource class instead.')
-class SIQArticleCategory {
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use id from ResourceCategory class instead.')
-  final String id;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use name from ResourceCategory class instead.')
-  final String name;
-  @Deprecated(
-      'This reference was deprecated after v3.1.2, Use count from ResourceCategory class instead.')
-  final int articleCount;
-
-  SIQArticleCategory(this.id, this.name, this.articleCount);
-}
-
+/// A secondary geographic location of a visitor.
 class SIQVisitorLocation {
+  /// The latitude in decimal degrees.
   double? latitude;
+
+  /// The longitude in decimal degrees.
   double? longitude;
+
+  /// The name of the city.
   String? city;
+
+  /// The name of the state or region.
   String? state;
+
+  /// The name of the country.
   String? country;
+
+  /// The ISO country code.
   String? countryCode;
+
+  /// The postal code or ZIP code.
   String? zipCode;
 }
 
+/// Defines the names of the events that [ZohoSalesIQ.eventChannel] and
+/// [ZohoSalesIQ.chatEventChannel] send.
 class SIQEvent {
+  /// Sent when the visitor opens the support screen, which is the chat window.
   static const String supportOpened = "supportOpened";
+
+  /// Sent when the visitor closes the support screen, which is the chat window.
   static const String supportClosed = "supportClosed";
+
+  /// Sent when one or more operators come online.
   static const String operatorsOnline = "operatorsOnline";
+
+  /// Sent when all operators go offline.
   static const String operatorsOffline = "operatorsOffline";
+
+  /// Sent when the visitor's IP address is blocked.
   static const String visitorIPBlocked = "visitorIPBlocked";
+
+  /// Sent when a custom trigger fires.
   static const String customTrigger = "customTrigger";
+
+  /// Sent when a bot trigger fires.
   static const String botTrigger = "botTrigger";
+
+  /// Sent when the chat view opens.
   static const String chatViewOpened = "chatViewOpened";
+
+  /// Sent when the chat view closes.
   static const String chatViewClosed = "chatViewClosed";
+
+  /// Sent when a chat opens.
   static const String chatOpened = "chatOpened";
+
+  /// Sent when a chat closes.
   static const String chatClosed = "chatClosed";
+
+  /// Sent when an operator attends a chat.
   static const String chatAttended = "chatAttended";
+
+  /// Sent when a chat is missed.
   static const String chatMissed = "chatMissed";
+
+  /// Sent when the SDK receives feedback for a chat.
   static const String chatFeedbackReceived = "chatFeedbackReceived";
+
+  /// Sent when the SDK receives a rating for a chat.
   static const String chatRatingReceived = "chatRatingReceived";
+
+  /// Sent when a chat error occurs.
   static const String chatError = "chatError";
+
+  /// Sent when the visitor performs a chat action by tapping it on an operator
+  /// or bot card.
   static const String performChatAction = "performChatAction";
-  static const String chatQueuePositionChange = "chatQueuePositionChange";
+
+  /// Sent when the visitor's position in the queue changes.
+  static const String chatQueuePositionChanged = "chatQueuePositionChanged";
+
+  /// The earlier name of [chatQueuePositionChanged]. It has the same value, so
+  /// code that compares against it still matches the event.
+  @Deprecated('Use SIQEvent.chatQueuePositionChanged instead.')
+  static const String chatQueuePositionChange = chatQueuePositionChanged;
+
+  /// Sent when a chat is reopened.
   static const String chatReopened = "chatReopened";
+
+  /// Sent when a chat expires.
   static const String chatExpired = "chatExpired";
 
-  /// See [KnowledgeBaseEvent.resourceLiked].
-  @Deprecated(
-      "This constant was deprecated after v3.1.2, Use KnowledgeBaseEvent.resourceLiked constant instead.")
-  static const String articleLiked = "articleLiked";
-
-  /// See [KnowledgeBaseEvent.resourceDisliked].
-  @Deprecated(
-      "This constant was deprecated after v3.1.2, Use KnowledgeBaseEvent.resourceDisliked constant instead.")
-  static const String articleDisliked = "articleDisliked";
-
-  /// See [KnowledgeBaseEvent.resourceOpened].
-  @Deprecated(
-      "This constant was deprecated after v3.1.2, Use KnowledgeBaseEvent.resourceOpened constant instead.")
-  static const String articleOpened = "articleOpened";
-
-  /// See [KnowledgeBaseEvent.resourceClosed].
-  @Deprecated(
-      "This constant was deprecated after v3.1.2, Use KnowledgeBaseEvent.resourceClosed constant instead.")
-  static const String articleClosed = "articleClosed";
+  /// Sent when the number of unread chat messages changes.
   static const String chatUnreadCountChanged = "chatUnreadCountChanged";
+
+  /// Sent when the app should handle a URL.
   static const String handleURL = "handleURL";
+
+  /// Sent when the visibility of the custom launcher changes.
   static const String customLauncherVisibility = "customLauncherVisibility";
+
+  /// Sent when visitor registration, or authentication, fails.
   static const String visitorRegistrationFailure = "visitorRegistrationFailure";
+
+  /// Sent when the SDK needs the device to register for push notifications
+  /// again.
+  ///
+  /// To handle it, call `reRegisterPush` on [ZohoSalesIQ.notification]. This
+  /// event is sent on iOS only.
+  static const String reRegisterPush = "reRegisterPush";
 }
 
+/// Defines the status of an [SIQChat].
 enum SIQChatStatus {
+  /// The chat is open.
   open,
+
+  /// The chat is connected to an operator.
   connected,
+
+  /// The chat is closed.
   closed,
+
+  /// The chat has ended.
   ended,
+
+  /// The chat was missed: no operator or bot attended it before the waiting
+  /// time ran out.
   missed,
+
+  /// The chat is waiting in the queue.
   waiting,
+
+  /// A trigger started the chat.
   triggered,
+
+  /// An operator started the chat.
   proactive
 }
 
+/// Converts between [SIQChatStatus] and its native string value.
 extension SIQChatStatusString on SIQChatStatus {
   static const Map<SIQChatStatus, String> _stringValues = const {
     SIQChatStatus.open: "open",
@@ -1040,6 +1288,7 @@ extension SIQChatStatusString on SIQChatStatus {
     SIQChatStatus.proactive: "proactive"
   };
 
+  /// Returns the native string value for this status.
   String toShortString() {
     var code = SIQChatStatusString._stringValues[this];
     if (code == null) {
@@ -1048,6 +1297,10 @@ extension SIQChatStatusString on SIQChatStatus {
     return code;
   }
 
+  /// Returns the [SIQChatStatus] for a chat status string from the native SDK.
+  /// If the value is not recognized, it returns [SIQChatStatus.closed].
+  ///
+  /// - [chatString]: The chat status that the native SDK sends.
   static SIQChatStatus toChatType(String chatString) {
     var valueList = SIQChatStatus.values;
     for (var i = 0; i < valueList.length; i++) {
@@ -1060,17 +1313,34 @@ extension SIQChatStatusString on SIQChatStatus {
   }
 }
 
-enum ActionSource { app, sdk }
+/// Defines whether the host app or the SDK handles a notification click.
+enum ActionSource {
+  /// The host app handles the notification click.
+  app,
 
+  /// The SDK handles the notification click and opens the relevant chat.
+  sdk
+}
+
+/// Identifies a type of event that you send to the SDK with
+/// [ZohoSalesIQ.sendEvent].
 class SIQSendEvent {
   const SIQSendEvent._(this.index);
 
+  /// The ordinal index of the event.
   final int index;
 
+  /// Tells the SDK how to handle a request to open a URL.
   static const SIQSendEvent openUrl = SIQSendEvent._(0);
+
+  /// Marks a chat action as complete. Pass the action's UUID, then an optional
+  /// `success` flag, then an optional message. A left-out flag means success.
   static const SIQSendEvent completeChatAction = SIQSendEvent._(1);
+
+  /// Acknowledges a failed visitor registration, or authentication.
   static const SIQSendEvent visitorRegistrationFailure = SIQSendEvent._(2);
 
+  /// All available [SIQSendEvent] values.
   static const List<SIQSendEvent> values = <SIQSendEvent>[
     openUrl,
     completeChatAction,
@@ -1085,12 +1355,11 @@ class SIQSendEvent {
       }[index]!;
 }
 
-class SalesIQFont {
-  SalesIQFontType? regular = null, medium = null;
-}
+/// Defines where the SDK gets its theme. See [ZohoSalesIQ.setThemeSource].
+enum ThemeSource {
+  /// Uses the theme that is set in the SalesIQ portal.
+  portal,
 
-class SalesIQFontType {
-  String? path = null; //,name = null, file = null;
-
-  SalesIQFontType(this.path); //, [this.name, this.file]);
+  /// Uses the theme that is set locally through the SDK.
+  sdk
 }

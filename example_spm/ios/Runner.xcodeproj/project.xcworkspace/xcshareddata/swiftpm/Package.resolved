@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP",
       "state" : {
-        "revision" : "52339745f1ac69d4931056dee534aaab91a57757",
-        "version" : "10.4.9"
+        "revision" : "e6e7985ca7cc2cd6c4eca19fcd8493ea74af123f",
+        "version" : "11.2.1"
       }
     }
   ],

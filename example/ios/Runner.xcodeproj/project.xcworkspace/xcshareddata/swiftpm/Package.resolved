@@ -1,0 +1,14 @@
+{
+  "pins" : [
+    {
+      "identity" : "salesiq-mobilisten-ios-sp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP",
+      "state" : {
+        "revision" : "e6e7985ca7cc2cd6c4eca19fcd8493ea74af123f",
+        "version" : "11.2.1"
+      }
+    }
+  ],
+  "version" : 2
+}

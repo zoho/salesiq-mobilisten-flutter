@@ -5,26 +5,28 @@ import 'package:salesiq_mobilisten_core/salesiq_conversation.dart';
 import 'package:salesiq_mobilisten_core/salesiq_conversation_attributes.dart';
 import 'package:salesiq_mobilisten_core/salesiq_department.dart';
 
-/// Callback to supply conversation secret fields on demand.
+/// Called when the SDK needs the secret fields of a conversation.
 ///
-/// Return `null` to indicate that no value is provided for the given
-/// [conversation].
+/// Return an empty map when you have no value for the given [conversation].
+/// On Android, a `null` result fails with error 720.
 typedef SalesIQSecretFieldsProvider = FutureOr<Map<String, String>?> Function(
     SalesIQConversation conversation);
 
-/// Callback to supply conversation custom info on demand.
+/// Called when the SDK needs the display fields of a conversation.
 ///
-/// Return `null` to indicate that no value is provided for the given
-/// [conversation].
+/// Return an empty map when you have no value for the given [conversation].
+/// On Android, a `null` result fails with error 720.
 typedef SalesIQDisplayFieldsProvider = FutureOr<Map<String, String>?> Function(
     SalesIQConversation conversation);
 
-/// Configuration for conversation-level data provider callbacks.
+/// The data provider callbacks for conversations.
 class SalesIQConversationDataProvider {
-  /// Invoked by the SDK when secret fields are requested.
+  /// The callback that the SDK calls when it needs the secret fields of a
+  /// conversation.
   final SalesIQSecretFieldsProvider? getSecretFields;
 
-  /// Invoked by the SDK when custom info is requested.
+  /// The callback that the SDK calls when it needs the display fields of a
+  /// conversation.
   final SalesIQDisplayFieldsProvider? getDisplayFields;
 
   /// Creates a conversation data provider.
@@ -34,7 +36,7 @@ class SalesIQConversationDataProvider {
   });
 }
 
-/// This class provides APIs to manage conversations in the Zoho SalesIQ SDK.
+/// Provides the APIs to manage conversations in the Zoho SalesIQ SDK.
 class Conversation {
   final MethodChannel _channel =
       const MethodChannel("salesiq_conversations_module");
@@ -42,24 +44,40 @@ class Conversation {
   static SalesIQConversationDataProvider? _provider;
   static bool _methodHandlerRegistered = false;
 
-  /// Applies the specified meta data to all conversations. You can use this to customize the operator's name, display picture, additional information, and associate specific departments.
+  /// Sets the attributes for the conversations that start after this call.
+  /// Use them to set the title, display picture, and additional information
+  /// of a conversation, and to link specific departments.
+  ///
+  /// - [attributes]: The [SalesIQConversationAttributes] to apply.
   void setAttributes(SalesIQConversationAttributes attributes) async {
     final attributesMap = await attributes.toMap();
     _channel.invokeMethod('setAttribute', attributesMap);
   }
 
-  /// Returns a list of departments (Instances of [SalesIQDepartment]).
+  /// Turns the conversation, or chat, history on or off.
+  ///
+  /// - [visibility]: Whether the conversation history is visible.
+  void setVisibility(bool visibility) {
+    _channel.invokeMethod('setVisibility', visibility);
+  }
+
+  /// Returns the departments, as [SalesIQDepartment] instances.
   Future<List<SalesIQDepartment>> getDepartments() async {
     return await _channel
         .invokeMethod('fetchDepartments')
         .then((onValue) => SalesIQDepartment.fromList(onValue));
   }
 
-  /// Registers a conversation-level data provider.
+  /// Registers a data provider for conversations.
   ///
-  /// The callback receives a non-null [SalesIQConversation] payload.
+  /// The SDK asks [provider] for secret fields and display fields before a
+  /// conversation starts or reopens, and when you call `refreshData()`. Each
+  /// request includes the [SalesIQConversation] that it is for.
   ///
-  /// Pass `null` to unregister the currently set provider.
+  /// To unregister the current provider, pass `null`.
+  ///
+  /// - [provider]: The [SalesIQConversationDataProvider] with your callbacks,
+  ///   or `null` to unregister the current one.
   Future<void> setDataProvider(
       SalesIQConversationDataProvider? provider) async {
     _provider = provider;

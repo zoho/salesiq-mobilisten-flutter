@@ -19,220 +19,67 @@ export 'package:salesiq_mobilisten_core/salesiq_conversation.dart';
 export 'package:salesiq_mobilisten_core/salesiq_conversation_attributes.dart';
 export 'package:salesiq_mobilisten_core/salesiq_department.dart';
 
-/// This class provides APIs to manage and interact with the Zoho SalesIQ calls feature.
+/// Provides the APIs for SalesIQ voice calls: starting and ending calls,
+/// following call events, switching the call screen between full screen and a
+/// floating window, and showing or hiding parts of the call screen.
 ///
-/// [ZohoSalesIQCalls] is for all call-related functionality
-/// in the SalesIQ Mobilisten SDK. It provides comprehensive APIs to:
-///
-/// - Start and end call conversations
-/// - Monitor call states and events in real-time
-/// - Manage call UI components and visibility
-/// - Handle call view modes (fullscreen, floating, status bar)
-/// - Configure call settings and appearance
-///
-/// The class uses static methods to provide a simple, consistent API that can be
-/// accessed from anywhere in your application without requiring instantiation.
-/// All call operations are asynchronous and return Future objects for proper
-/// async/await handling.
-///
-/// Example usage:
-/// ```dart
-/// // Listen to call events
-/// ZohoSalesIQCalls.events.listen((event) {
-///   if (event is CallStateChanged) {
-///     print('Call state: ${event.state.status}');
-///   }
-/// });
-///
-/// // Start a call
-/// final conversation = await ZohoSalesIQCalls.start();
-///
-/// // Check if calls are enabled
-/// final isEnabled = await ZohoSalesIQCalls.isEnabled;
-/// ```
+/// All members are static. The members that return data, such as [start],
+/// [end], [getList], and [isEnabled], return a `Future`.
 class ZohoSalesIQCalls {
   static const MethodChannel _channel = MethodChannel('mobilisten_calls_api');
 
+  /// Returns a broadcast `Stream` of call events.
   ///
-  /// This stream provides real-time updates about call state changes, queue position
-  /// updates, and other call-related events. The stream is backed by the native
-  /// platform's event system and automatically deserializes events into strongly-typed
-  /// Dart objects.
-  ///
-  /// Available event types:
-  /// - [CallStateChanged]: Fired when call status changes (connecting, connected, ended, etc.)
-  /// - [QueuePositionChanged]: Fired when position in call queue updates
-  /// - [UnknownCallState]: Fallback for unrecognized event types
-  ///
-  /// The stream is a broadcast stream, allowing multiple listeners without interference.
-  ///
-  /// Example:
-  /// ```dart
-  /// ZohoSalesIQCalls.events.listen((event) {
-  ///   switch (event.runtimeType) {
-  ///     case CallStateChanged:
-  ///       final stateEvent = event as CallStateChanged;
-  ///       handleCallStateChange(stateEvent.state);
-  ///       break;
-  ///     case QueuePositionChanged:
-  ///       final queueEvent = event as QueuePositionChanged;
-  ///       updateQueuePosition(queueEvent.position);
-  ///       break;
-  ///   }
-  /// });
-  /// ```
+  /// The stream sends a [CallEvent] each time something changes in a call:
+  /// [CallStateChanged] when the call status changes, [QueuePositionChanged]
+  /// when the visitor's position in the call queue changes, [CallErrorOccurred]
+  /// when an error occurs during a call, and [UnknownCallState] when the SDK
+  /// receives an event that it does not recognize.
   static Stream<CallEvent> get events => CallEventManager().events;
 
+  /// Returns whether voice calls are turned on for your brand.
   ///
-  /// This method checks the SalesIQ brand configuration to determine if the
-  /// call feature is available for use. The call feature must be enabled in
-  /// the SalesIQ dashboard for this to return `true`.
-  ///
-  /// Returns `false` if:
-  /// - Call feature is disabled in brand settings
-  /// - Network error occurs during the check
-  /// - SalesIQ is not properly initialized
-  ///
-  /// Returns `true` if the call feature is enabled and available for use.
-  ///
-  /// Example:
-  /// ```dart
-  /// if (await ZohoSalesIQCalls.isEnabled) {
-  ///   // Show call UI or enable call functionality
-  ///   showCallButton();
-  /// } else {
-  ///   // Hide call UI or show alternative options
-  ///   hideCallButton();
-  /// }
-  /// ```
+  /// Calls are on by default. The value is `false` only when calls are turned
+  /// off for your brand, a network error occurs, or the SDK is not initialized.
   static Future<bool> get isEnabled async => await _channel
       .invokeMethod<bool>('isEnabled')
       .then((onValue) => onValue ?? false);
 
-  ///
-  /// Retrieves the unique identifier for the currently active call session.
-  /// This ID can be used to reference the call in other operations or for
-  /// logging and tracking purposes.
-  ///
-  /// Returns `null` if:
-  /// - There is no active call
-  /// - The call session hasn't been established yet
-  /// - An error occurred while retrieving the call ID
-  ///
-  /// Returns a non-null [String] containing the call ID if there's an active call.
-  ///
-  /// Example:
-  /// ```dart
-  /// final callId = await ZohoSalesIQCalls.currentCallId;
-  /// if (callId != null) {
-  ///   print('Active call ID: $callId');
-  ///   // Use call ID for logging or operations
-  /// } else {
-  ///   print('No active call');
-  /// }
-  /// ```
+  /// Returns the ID of the current call, or `null` when there is no active
+  /// call, the call is not set up yet, or an error occurs.
   static Future<String?> get currentCallId async =>
       await _channel.invokeMethod<String?>('currentCallId');
 
+  /// Returns the state of the current call, as a [SalesIQCallState].
   ///
-  /// Retrieves comprehensive information about the current call including:
-  /// - Call status (connecting, connected, ended, etc.)
-  /// - Whether it's an incoming or outgoing call
-  /// - Additional call metadata
-  ///
-  /// The [SalesIQCallState] object provides both the current status and contextual
-  /// information about the call session.
-  ///
-  /// Returns `null` if:
-  /// - There is no active call
-  /// - Call state information is not available
-  /// - An error occurred while retrieving the state
-  ///
-  /// Example:
-  /// ```dart
-  /// final state = await ZohoSalesIQCalls.currentState;
-  /// if (state != null) {
-  ///   print('Call status: ${state.status}');
-  ///   if (state.status.isCallActive) {
-  ///     showActiveCallUI();
-  ///   }
-  /// }
-  /// ```
-  static Future<SalesIQCallState?> get currentState async {
+  /// The `Future` always completes with a state. When there is no call, the
+  /// status is [SalesIQCallStatus.none]. When the SDK cannot read the state,
+  /// the status is [SalesIQCallStatus.invalid].
+  static Future<SalesIQCallState> get currentState async {
     return await _channel.invokeMapMethod('currentCallState').then((onValue) =>
         SalesIQCallState.fromMap(onValue?.cast<dynamic, dynamic>()));
   }
 
-  /// Enters the call view for the current call in full screen mode.
-  ///
-  /// Transitions the call interface to full screen mode, providing the complete
-  /// call experience with all available controls and information. This is typically
-  /// used when the user wants to interact fully with the call interface.
-  ///
-  /// This method:
-  /// - Brings the call UI to the foreground
-  /// - Displays all call controls and information
-  /// - Maximizes the call interface for optimal interaction
-  ///
-  /// Should be called when there's an active call to ensure proper functionality.
-  ///
-  /// Example:
-  /// ```dart
-  /// // When user taps on call status bar or notification
-  /// onCallStatusTap() {
-  ///   ZohoSalesIQCalls.enterFullScreenMode();
-  /// }
-  /// ```
+  /// Shows the call screen of the current call at full size, with all the call
+  /// controls and details. Call this method only when there is an active call.
   static void enterFullScreenMode() {
     _channel.invokeMethod('enterFullScreenMode');
   }
 
-  /// Transitions the call interface to a floating overlay mode, allowing users
-  /// to continue using other parts of the app while maintaining access to
-  /// essential call controls. The floating view typically shows minimal call
-  /// information and basic controls.
-  ///
-  /// This mode is useful for:
-  /// - Multitasking during calls
-  /// - Providing non-intrusive call controls
-  /// - Maintaining call visibility while using other features
-  ///
-  /// Should be called when there's an active call and the user wants to
-  /// minimize the call interface.
-  ///
-  /// Example:
-  /// ```dart
-  /// // When user wants to minimize call interface
-  /// onMinimizeCall() {
-  ///   ZohoSalesIQCalls.enterFloatingViewMode();
-  /// }
-  /// ```
+  /// Shrinks the call screen of the current call into a small floating window,
+  /// so the visitor can use the rest of your app during the call. Call this
+  /// method only when there is an active call.
   static void enterFloatingViewMode() {
     _channel.invokeMethod('enterFloatingViewMode');
   }
 
-  /// Sets the title for the call view when online and offline.
+  /// Sets the title of the call screen, for when operators are online and
+  /// for when they are offline.
   ///
-  /// Parameters:
-  /// - [onlineTitle]: Title to display when the department is online.
-  ///   Pass `null` to use the default online title.
-  /// - [offlineTitle]: Title to display when the department is offline.
-  ///   Pass `null` to use the default offline title.
-  ///
-  /// The titles are displayed in the call interface header and help users
-  /// understand the current state of their connection.
-  ///
-  /// Example:
-  /// ```dart
-  /// // Set custom titles for different states
-  /// ZohoSalesIQCalls.setTitle(
-  ///   'Calls Support',
-  ///   'Leave us a missed call'
-  /// );
-  ///
-  /// // Use default offline title but custom online title
-  /// ZohoSalesIQCalls.setTitle('Live Support Chat', null);
-  /// ```
+  /// - [onlineTitle]: The title to show when operators are available for
+  ///   calls. To use the default title, pass `null`.
+  /// - [offlineTitle]: The title to show when no operators are available for
+  ///   calls. To use the default title, pass `null`.
   static void setTitle(String? onlineTitle, String? offlineTitle) {
     _channel.invokeMethod('setTitle', {
       'onlineTitle': onlineTitle,
@@ -240,24 +87,12 @@ class ZohoSalesIQCalls {
     });
   }
 
-  /// Sets the CallKit icon for iOS call integration.
+  /// Sets the icon that appears on the iOS CallKit call screen. This method
+  /// works only on iOS and has no effect on Android.
   ///
-  /// Configures the icon displayed in iOS CallKit interface.
-  ///
-  /// This method is iOS-specific and has no effect on Android devices.
-  /// The icon should be properly formatted for iOS CallKit requirements.
-  ///
-  /// Parameters:
-  /// - [icon]: The icon data to use for CallKit integration. The format depends
-  ///   on the native implementation requirements.
-  ///
-  /// Example:
-  /// ```dart
-  /// // Set CallKit icon (iOS only)
-  /// if (Platform.isIOS) {
-  ///   ZohoSalesIQCalls.setIOSCallKitIcon(iconData);
-  /// }
-  /// ```
+  /// - [icon]: The icon image, as a `String` with an image URL, a Flutter asset
+  ///   path, a `file://` URI, or a base64 string. The icon must meet the
+  ///   CallKit requirements of iOS.
   static void setIOSCallKitIcon(dynamic icon) async {
     if (icon is String && icon.isNotEmpty) {
       String? base64Image = await getBase64EncodedImage(icon);
@@ -269,46 +104,45 @@ class ZohoSalesIQCalls {
     _channel.invokeMethod('setCallKitIcon', icon);
   }
 
-  /// Initiates a new call session or resumes an existing one. This method
-  /// provides comprehensive options for configuring the call experience,
-  /// including conversation attributes and UI behavior.
+  /// Turns on VoIP (PushKit) call notifications for iOS. This method works only
+  /// on iOS. On Android, call notifications arrive through FCM, which you set
+  /// up with `registerPush` in the notification module, so this call has no
+  /// effect.
   ///
-  /// Parameters:
-  /// - [id]: Optional conversation ID to resume an existing call conversation.
-  ///   If null, a new conversation will be started.
-  /// - [displayActiveCall]: Whether to display the active call UI if the call
-  ///   is already in progress. Defaults to `true`.
-  /// - [attributes]: Optional conversation attributes such as operator information,
-  ///   custom fields, or additional metadata for the call session.
+  /// - [token]: The VoIP push token that PushKit gives your app.
+  /// - [isTestDevice]: Whether this device is a test device. The default is
+  ///   `false`.
+  /// - [mode]: The APNs environment to register with. While you test with a
+  ///   development build, pass [APNSMode.sandbox]. The default is
+  ///   [APNSMode.production].
+  static Future<void> enableVoIP(String token,
+      {bool isTestDevice = false, APNSMode mode = APNSMode.production}) {
+    return _channel.invokeMethod('enableVoIP', {
+      'token': token,
+      'isTestDevice': isTestDevice,
+      'mode': mode.name,
+    });
+  }
+
+  /// Handles the action of a VoIP (PushKit) notification that your app
+  /// received. This method works only on iOS. On Android, it completes right
+  /// away.
   ///
-  /// Returns a [SalesIQConversation] object representing the started conversation,
-  /// or `null` if the call could not be started.
+  /// - [info]: The payload of the VoIP notification.
+  static Future<void> handleVOIPNotificationAction(Map info) async {
+    await _channel.invokeMethod('handleVOIPNotificationAction', info);
+  }
+
+  /// Starts a voice call, or resumes an existing call. Returns the
+  /// [SalesIQConversation] of the call, or `null` if the call could not start.
   ///
-  /// The conversation object contains:
-  /// - Conversation ID for future reference
-  /// - Participant information
-  /// - Conversation metadata and attributes
-  ///
-  /// Example:
-  /// ```dart
-  /// // Start a new call with default settings
-  /// final conversation = await ZohoSalesIQCalls.start();
-  ///
-  /// // Resume existing call with custom attributes
-  /// final attributes = SalesIQConversationAttributes(
-  ///   name: 'John Doe',
-  ///   additionalInfo: 'Technical Support',
-  /// );
-  /// final conversation = await ZohoSalesIQCalls.start(
-  ///   id: 'existing_conversation_id',
-  ///   displayActiveCall: true,
-  ///   attributes: attributes,
-  /// );
-  ///
-  /// if (conversation != null) {
-  ///   print('Call started: ${conversation.id}');
-  /// }
-  /// ```
+  /// - [id]: The ID of an existing conversation to start the call in. If it is
+  ///   `null`, or no conversation has this ID, the SDK starts a new
+  ///   conversation.
+  /// - [displayActiveCall]: Whether to open the screen of a call that is
+  ///   already in progress. The default is `true`.
+  /// - [attributes]: The attributes of the conversation, such as the name
+  ///   shown for it and more information about it.
   static Future<SalesIQConversation?> start(
       {String? id = null,
       bool displayActiveCall = true,
@@ -342,105 +176,32 @@ class ZohoSalesIQCalls {
     return conversations;
   }
 
-  /// Terminates the active call session and cleans up associated resources.
-  /// This method gracefully closes the call connection, notifies all participants,
-  /// and updates the call state to ended.
-  ///
-  /// The method handles:
-  /// - Terminating the call connection
-  /// - Cleaning up call resources
-  /// - Notifying participants of call end
-  /// - Updating call state and UI
-  ///
-  /// Returns a [SalesIQConversation] object representing the ended conversation
-  /// with final call information, or `null` if no call was active or an error occurred.
-  ///
-  /// The returned conversation object contains:
-  /// - Final call duration and statistics
-  /// - End time and reason
-  /// - Participant information
-  /// - Conversation metadata
-  ///
-  /// Example:
-  /// ```dart
-  /// // End the current call
-  /// final endedConversation = await ZohoSalesIQCalls.end();
-  ///
-  /// if (endedConversation != null) {
-  ///   print('Call ended: ${endedConversation.id}');
-  ///   // Log call duration, save conversation, etc.
-  ///   logCallEnd(endedConversation);
-  /// } else {
-  ///   print('No active call to end');
-  /// }
-  /// ```
+  /// Ends the current call. Returns the [SalesIQConversation] that ended, or
+  /// `null` if no call was active or an error occurred. The conversation has
+  /// the operator's details, and its `media` has the call times and who ended
+  /// the call.
   static Future<SalesIQConversation?> end() async {
     return await _channel.invokeMapMethod('end').then((onValue) =>
         SalesIQConversation.fromMap(onValue?.cast<dynamic, dynamic>()));
   }
 
-  /// Configures predefined messages that can be quickly sent for an incoming call.
-  /// These messages appear as quick-reply options in the call interface, allowing
-  /// users to send common responses or information without typing.
+  /// Sets the quick replies that the visitor can send when they decline an
+  /// incoming call. They appear in the incoming call notification. This method
+  /// works only on Android. Set the messages before you call
+  /// `ZohoSalesIQ.initialize()`.
   ///
-  /// This feature is useful for:
-  /// - Providing quick responses to common questions
-  /// - Sending standardized information during calls
-  /// - Improving efficiency in call interactions
-  /// - Reducing typing effort during active calls
-  ///
-  /// Parameters:
-  /// - [messages]: A list of strings representing the predefined messages.
-  ///   Each string becomes a quick-reply option in the call interface.
-  ///
-  /// The messages are displayed as buttons or options that users can tap
-  /// to send immediately during the call.
-  ///
-  /// Example:
-  /// ```dart
-  /// // Set common reply messages for support calls
-  /// ZohoSalesIQCalls.setReplyMessages([
-  ///   'Please hold while I check that for you',
-  ///   'Can you please provide more details?',
-  ///   'I\'ll escalate this to our technical team',
-  ///   'Thank you for your patience',
-  ///   'Is there anything else I can help you with?'
-  /// ]);
-  /// ```
+  /// - [messages]: The quick replies. Each string becomes one reply that the
+  ///   visitor can send.
   static void setAndroidReplyMessages(List<String> messages) {
     _channel.invokeMethod('setAndroidReplyMessages', {'messages': messages});
   }
 
-  /// Controls which UI components are displayed in the call interface, allowing
-  /// customization of the call experience based on your application's requirements.
-  /// This method enables fine-grained control over call UI elements.
+  /// Shows or hides a part of the call screen. The change applies right away,
+  /// to the current call and to later calls.
   ///
-  /// Available components that can be controlled:
-  /// - [CallComponent.operatorName]: Shows/hides the operator's name
-  /// - [CallComponent.operatorImage]: Shows/hides the operator's profile image
-  /// - [CallComponent.preChatForm]: Shows/hides the pre-chat form
-  /// - [CallComponent.queuePosition]: Shows/hides the queue position indicator
-  ///
-  /// Parameters:
-  /// - [component]: The specific UI component to configure visibility for.
-  ///   Use values from the [CallComponent] enum.
-  /// - [isVisible]: Boolean indicating whether the component should be visible.
-  ///   `true` shows the component, `false` hides it.
-  ///
-  /// Changes take effect immediately and apply to the current and future call sessions.
-  ///
-  /// Example:
-  /// ```dart
-  /// // Hide operator image but show name
-  /// ZohoSalesIQCalls.setVisibility(CallComponent.operatorImage, false);
-  /// ZohoSalesIQCalls.setVisibility(CallComponent.operatorName, true);
-  ///
-  /// // Hide pre-chat form for direct calls
-  /// ZohoSalesIQCalls.setVisibility(CallComponent.preChatForm, false);
-  ///
-  /// // Show queue position during busy periods
-  /// ZohoSalesIQCalls.setVisibility(CallComponent.queuePosition, true);
-  /// ```
+  /// - [component]: The part of the call screen to show or hide. For the
+  ///   parts, check [CallComponent].
+  /// - [isVisible]: `true` to show the part, or `false` to hide it.
   static void setVisibility(CallComponent component, bool isVisible) {
     _channel.invokeMethod('setVisibility', {
       'component': component.name,
@@ -448,89 +209,30 @@ class ZohoSalesIQCalls {
     });
   }
 
-  /// Retrieves all call conversations that are currently active or have been
-  /// completed within the session. This method provides access to conversation
-  /// history and can be used for displaying call logs, analytics, or conversation
-  /// management features.
+  /// Returns the visitor's call conversations, as a list of
+  /// [SalesIQConversation], or an empty list when there are no conversations
+  /// or an error occurs.
   ///
-  /// The returned list includes:
-  /// - Active call conversations
-  /// - Recently completed calls
-  /// - Call conversation metadata and details
-  /// - Participant information for each conversation
-  ///
-  /// Returns an empty list if:
-  /// - No call conversations exist
-  /// - User doesn't have access to conversation history
-  /// - An error occurred while retrieving conversations
-  ///
-  /// Each [SalesIQConversation] in the list contains:
-  /// - Conversation ID and metadata
-  /// - Participant information
-  /// - Call duration and timestamps
-  /// - Conversation status and state
-  ///
-  /// This method is useful for:
-  /// - Building call history interfaces
-  /// - Generating call reports and analytics
-  /// - Managing ongoing conversations
-  /// - Providing conversation context to users
-  ///
-  /// Example:
-  /// ```dart
-  /// // Get all call conversations
-  /// final conversations = await ZohoSalesIQCalls.getList();
-  ///
-  /// print('Total conversations: ${conversations.length}');
-  ///
-  /// for (final conversation in conversations) {
-  ///   print('Conversation ID: ${conversation.id}');
-  ///   print('Status: ${conversation.status}');
-  ///   // Display in call history UI
-  /// }
-  /// ```
+  /// Each item is a [SalesIQCallConversation]. When the native SDK includes
+  /// chats, an item can also be a [SalesIQChatConversation], so check the type
+  /// of each item before you read its fields.
   static Future<List<SalesIQConversation>> getList() async {
     return await _channel.invokeListMethod('getCallConversations').then(
         (onValue) => _getConversations(onValue?.cast<Map<dynamic, dynamic>>()));
   }
 
-  /// Retrieves the necessary parameters and configuration to instantiate a native
-  /// Android status bar view for active calls. This method is used internally by
-  /// the [SalesIQAndroidCallStatusBarView] widget to create the native view.
+  /// Returns the parameters that create the native Android call status bar,
+  /// which lets the visitor get back to the call from anywhere in your app. In
+  /// most cases, use the [SalesIQAndroidCallStatusBarView] widget, which calls
+  /// this method for you. This method works only when the Android call view
+  /// mode is [SalesIQCallViewMode.banner].
   ///
-  /// The method provides:
-  /// - View type identifier for the native Android view
-  /// - Configuration parameters for view creation
-  /// - Theme-specific settings based on dark/light mode
-  /// - Layout and appearance parameters
+  /// - [isDarkMode]: `true` if your app shows its dark theme, so the bar
+  ///   matches it.
   ///
-  /// Parameters:
-  /// - [isDarkMode]: Boolean indicating whether to use dark theme styling.
-  ///   Affects colors, icons, and overall appearance of the status bar.
-  ///
-  /// Returns a [Map] containing:
-  /// - `viewType`: String identifier for the native view type
-  /// - `success`: Boolean indicating if the view parameters were generated successfully
-  /// - Additional platform-specific parameters for view creation
-  ///
-  /// This method is typically called by Flutter widgets that need to embed
-  /// the native call status bar view, such as [SalesIQAndroidCallStatusBarView].
-  ///
-  /// Example:
-  /// ```dart
-  /// // Get status bar view parameters
-  /// final params = await ZohoSalesIQCalls.getStatusBarView(
-  ///   Theme.of(context).brightness == Brightness.dark
-  /// );
-  ///
-  /// if (params['success'] == true) {
-  ///   // Use params to create AndroidView widget
-  ///   final widget = ZohoSalesIQCalls.buildStatusBarView(
-  ///     viewType: params['viewType'],
-  ///     params: params,
-  ///   );
-  /// }
-  /// ```
+  /// The returned [Map] holds `viewType`, the ID of the native view type,
+  /// `success`, whether the SDK created the view parameters, and the other
+  /// parameters that Android needs to create the view.
   static Future<Map> getStatusBarView(bool isDarkMode) async {
     if (SalesIQCallsHelper.currentAndroidCallViewMode !=
         SalesIQCallViewMode.banner) {
@@ -543,53 +245,14 @@ class ZohoSalesIQCalls {
         .invokeMethod('getStatusBarView', {"isDarkMode": isDarkMode});
   }
 
-  /// Creates a Flutter widget that displays the native call status bar view.
+  /// Returns a [Widget] that embeds the native Android call status bar in an
+  /// [AndroidView]. The bar shows the call details in a compact form and
+  /// handles the visitor's taps. [SalesIQAndroidCallStatusBarView] usually
+  /// calls this method, but you can call it yourself for a custom layout.
   ///
-  /// Builds an [AndroidView] widget that embeds the native Android call status bar
-  /// view into the Flutter widget tree. This widget displays call information in
-  /// a compact status bar format and provides tap handling for call interactions.
-  ///
-  /// The widget:
-  /// - Embeds the native Android view using the provided view type
-  /// - Passes creation parameters to configure the native view
-  /// - Sets up gesture recognizers for touch handling
-  /// - Configures clipping behavior for proper layout
-  ///
-  /// Parameters:
-  /// - [viewType]: The native view type identifier obtained from [getStatusBarView].
-  ///   This tells Android which native view class to instantiate.
-  /// - [params]: Optional creation parameters to pass to the native view.
-  ///   These parameters configure the view's appearance and behavior.
-  ///
-  /// Returns a [Widget] that can be embedded in the Flutter widget tree.
-  /// The widget will display the native call status bar and handle user interactions.
-  ///
-  /// The widget includes:
-  /// - Gesture recognition for tap handling
-  /// - Proper message codec for parameter passing
-  /// - Optimized clipping for performance
-  ///
-  /// This method is typically used by [SalesIQAndroidCallStatusBarView] but can
-  /// be used directly if you need custom integration.
-  ///
-  /// Example:
-  /// ```dart
-  /// // Get view parameters and build widget
-  /// final params = await ZohoSalesIQCalls.getStatusBarView(isDarkMode);
-  ///
-  /// final statusBarWidget = ZohoSalesIQCalls.buildStatusBarView(
-  ///   viewType: params['viewType'] as String,
-  ///   params: params,
-  /// );
-  ///
-  /// // Use in widget tree
-  /// return Column(
-  ///   children: [
-  ///     statusBarWidget,
-  ///     // Other widgets...
-  ///   ],
-  /// );
-  /// ```
+  /// - [viewType]: The native view type ID that [getStatusBarView] returns.
+  /// - [params]: The creation parameters of the native view, usually the map
+  ///   that [getStatusBarView] returns.
   static Widget buildStatusBarView(
       {required String viewType, Map<dynamic, dynamic>? params}) {
     return AndroidView(
@@ -605,182 +268,110 @@ class ZohoSalesIQCalls {
   }
 }
 
-/// This enum defines the various UI elements within the SalesIQ call interface
-/// that can be shown or hidden using the [ZohoSalesIQCalls.setVisibility] method.
-/// Each component serves a specific purpose in the call experience and can be
-/// controlled independently.
-///
-/// Available components:
-/// - [operatorName]: The name/title of the call operator or agent
-/// - [operatorImage]: The profile picture or avatar of the operator
-/// - [preChatForm]: A form displayed before the call starts for gathering information
-/// - [queuePosition]: An indicator showing the user's position in the call queue
-///
-/// These components can be selectively shown or hidden to customize the call
-/// interface according to your application's requirements and user experience goals.
-///
-/// Example usage:
-/// ```dart
-/// // Hide operator image for a cleaner interface
-/// ZohoSalesIQCalls.setVisibility(CallComponent.operatorImage, false);
-///
-/// // Show queue position during busy periods
-/// ZohoSalesIQCalls.setVisibility(CallComponent.queuePosition, true);
-/// ```
+/// Defines the parts of the call screen that you can show or hide with
+/// [ZohoSalesIQCalls.setVisibility].
 enum CallComponent {
-  /// The operator's name or title displayed in the call interface.
-  /// Shows the name of the agent or representative handling the call.
+  /// The name of the operator on the call.
   operatorName,
 
-  /// The operator's profile image or avatar.
-  /// Displays a visual representation of the agent handling the call.
+  /// The profile image of the operator on the call.
   operatorImage,
 
-  /// A form shown before the call starts.
-  /// Used to collect user information or call context before initiating the call.
+  /// The pre-chat form, which collects the visitor's details before the call
+  /// starts.
   preChatForm,
 
-  /// An indicator showing the user's position in the call queue.
-  /// Displays how many people are ahead in line when calls are queued.
+  /// The visitor's position in the call queue, which shows how many visitors
+  /// are ahead.
   queuePosition
 }
 
-/// Enum representing the status of a call in Zoho SalesIQ.
+/// Defines the status of a SalesIQ call.
 ///
-/// This enum defines all possible states that a SalesIQ call can be in during
-/// its lifecycle. Each status represents a specific phase of the call process,
-/// from initiation through completion or termination.
-///
-/// The statuses follow a typical call flow:
-/// 1. [none] → [calling] → [ringing] → [connecting] → [connected]
-/// 2. From [connected], calls can go to [reconnecting] if connection issues occur
-/// 3. Calls end in [ended], [missed], [cancelled], [declined], or [failed]
-/// 4. Calls may be placed in [queue] when operators are busy
-///
-/// Each status provides context about the current call state and can be used
-/// to update UI, trigger actions, or handle call logic appropriately.
+/// A call usually moves through the statuses in this order:
+/// 1. It starts at [none], and then moves through [calling], [ringing],
+///    [connecting], and [connected].
+/// 2. A connected call moves to [reconnecting] when the connection has
+///    problems.
+/// 3. A call waits in [queue] when all operators are busy.
+/// 4. A call ends in [ended], [missed], [cancelled], [declined], or [failed].
 enum SalesIQCallStatus {
-  /// No call is active or no call status is available.
-  /// This is the default state when no call operations are in progress.
+  /// No call is in progress, or no status is available. This is the default
+  /// status.
   none,
 
-  /// Call is being initiated and dialing is in progress.
-  /// The call request has been sent but not yet connected to the recipient.
+  /// The call request is sent, but the call has not reached the recipient yet.
   calling,
 
-  /// Call is ringing on the recipient's end.
-  /// The call has reached the recipient and is awaiting answer.
+  /// The call is ringing for the recipient, and is waiting for an answer.
   ringing,
 
-  /// Call is in the process of establishing connection.
-  /// The recipient has answered and connection negotiation is in progress.
+  /// The recipient answered, and the SDK is setting up the connection.
   connecting,
 
-  /// Call is successfully connected and active.
-  /// Both parties are connected and can communicate.
+  /// The call is connected, and both sides can talk.
   connected,
 
-  // onHold, // Commented out - call is temporarily paused
+  /// The call is on hold.
+  ///
+  /// This works only on Android. The iOS SDK does not report an on-hold status.
+  onHold,
 
-  /// Call is attempting to reconnect after connection loss.
-  /// Temporary network issues are being resolved automatically.
+  /// The connection was lost, and the SDK is trying to reconnect.
   reconnecting,
 
-  /// Call has ended normally.
-  /// The call was completed successfully and terminated by either party.
+  /// The call ended normally, after either side hung up.
   ended,
 
-  /// Call was missed by the recipient.
-  /// The call was not answered within the timeout period.
+  /// Nobody answered the call before it timed out.
   missed,
 
-  /// Call was cancelled by the caller before connection.
-  /// The caller terminated the call before it was answered.
+  /// The caller canceled the call before it was answered.
   cancelled,
 
-  /// Call was declined by the recipient.
-  /// The recipient actively rejected the incoming call.
+  /// The recipient declined the call.
   declined,
 
-  /// Call failed due to technical issues.
-  /// System errors, network problems, or other technical failures occurred.
+  /// The call failed because of a technical problem, such as a network error.
   failed,
 
-  /// Call is waiting in queue for an available operator.
-  /// No operators are currently available and the call is queued.
+  /// The call is waiting in the queue, because no operators are available
+  /// right now.
   queue,
 
-  /// Invalid or unknown call status.
-  /// Used as fallback for unrecognized status values.
+  /// The status is not recognized. It is the fallback for unknown status
+  /// values.
   invalid;
 
-  /// Returns true if the call is in an active state where communication can occur.
+  /// Returns `true` when the call is in progress or is waiting to connect.
   ///
-  /// Active call states include all statuses where the call is progressing
-  /// toward or maintaining a connection. This excludes terminal states like
-  /// ended, failed, missed, etc.
-  ///
-  /// Active states: [calling], [ringing], [connecting], [connected], [reconnecting], [queue]
-  /// Inactive states: [none], [ended], [missed], [cancelled], [declined], [failed], [invalid]
-  ///
-  /// This property is useful for:
-  /// - Determining when to show active call UI
-  /// - Controlling call-related features and buttons
-  /// - Managing call state transitions
-  ///
-  /// Example:
-  /// ```dart
-  /// if (callStatus.isCallActive) {
-  ///   showCallControls();
-  ///   enableCallFeatures();
-  /// } else {
-  ///   hideCallControls();
-  ///   disableCallFeatures();
-  /// }
-  /// ```
+  /// The active states are [calling], [ringing], [connecting], [connected],
+  /// [onHold], [reconnecting], and [queue]. All other states are inactive. Use
+  /// it to decide when to show your call controls.
   bool get isCallActive => {
         SalesIQCallStatus.calling,
         SalesIQCallStatus.ringing,
         SalesIQCallStatus.connecting,
         SalesIQCallStatus.connected,
-        // SalesIQCallStatus.onHold,
+        SalesIQCallStatus.onHold,
         SalesIQCallStatus.reconnecting,
         SalesIQCallStatus.queue,
       }.contains(this);
 
-  /// Creates a [SalesIQCallStatus] from a string value.
+  /// Returns the [SalesIQCallStatus] for a status string from the native SDK,
+  /// or [invalid] when [value] is `null` or matches no status.
   ///
-  /// Converts string representations of call statuses (typically received from
-  /// native platforms) into the corresponding enum values. This method handles
-  /// the deserialization of call status data from the native bridge.
+  /// The match is case-sensitive and uses the name of the enum value. For
+  /// example, `'calling'` gives [SalesIQCallStatus.calling], and `'on_hold'`
+  /// gives [SalesIQCallStatus.onHold].
   ///
-  /// Parameters:
-  /// - [value]: The string representation of the call status. Can be null.
-  ///
-  /// Returns the corresponding [SalesIQCallStatus] enum value, or [invalid]
-  /// if the value is null or doesn't match any known status.
-  ///
-  /// The method performs case-sensitive matching against the enum value names
-  /// (after the dot notation, e.g., "calling" matches [SalesIQCallStatus.calling]).
-  ///
-  /// Example:
-  /// ```dart
-  /// final status1 = SalesIQCallStatus.fromString('connected');
-  /// // Returns SalesIQCallStatus.connected
-  ///
-  /// final status2 = SalesIQCallStatus.fromString('invalid_status');
-  /// // Returns SalesIQCallStatus.invalid
-  ///
-  /// final status3 = SalesIQCallStatus.fromString(null);
-  /// // Returns SalesIQCallStatus.invalid
-  /// ```
+  /// - [value]: The status string, such as `'connected'`. It can be `null`.
   static SalesIQCallStatus fromString(String? value) {
     if (value == null) {
       return SalesIQCallStatus.invalid;
+    } else if (value == "on_hold") {
+      return SalesIQCallStatus.onHold;
     }
-    // else if (value == "on_hold") {
-    //   return SalesIQCallStatus.onHold;
-    // }
     return SalesIQCallStatus.values.firstWhere(
       (e) => e.toString().split('.').last == value,
       orElse: () => SalesIQCallStatus.invalid,
@@ -788,54 +379,46 @@ enum SalesIQCallStatus {
   }
 }
 
-/// Enum representing the possible actions that can be performed on a SalesIQ call.
+/// Defines the APNs environment for VoIP (PushKit) notifications on iOS. Pass
+/// it to [ZohoSalesIQCalls.enableVoIP].
+enum APNSMode {
+  /// The APNs sandbox environment, for development builds.
+  sandbox,
+
+  /// The APNs production environment, for release builds.
+  production
+}
+
+/// Defines the actions that the visitor or the SDK can take on a SalesIQ call.
 ///
-/// This enum defines all supported call actions, such as ending, missing, cancelling,
-/// inviting, accepting, or rejecting a call. It is used throughout the SalesIQ call
-/// system to specify and handle user or system-initiated call actions.
-///
-/// Each value corresponds to a specific action that can be triggered by the user
-/// or by the system during the call lifecycle.
+/// An [ActionFailure] uses it to name the action that failed.
 enum SalesIQCallAction {
-  /// End the call.
+  /// Ends the call.
   end,
 
-  /// Mark the call as missed.
+  /// Marks the call as missed.
   miss,
 
-  /// Cancel the call before it is answered.
+  /// Cancels the call before it is answered.
   cancel,
 
-  /// Invite another participant to the call.
+  /// Invites another participant to the call.
   invite,
 
-  /// Accept an incoming call.
+  /// Accepts an incoming call.
   accept,
 
-  /// Reject an incoming call.
+  /// Rejects an incoming call.
   reject,
 
-  /// Invalid or unknown call action.
-  /// Used as a fallback for unrecognized action values.
+  /// The action is not recognized. It is the fallback for unknown action
+  /// values.
   invalid;
 
-  /// Creates a [SalesIQCallAction] from a string value.
+  /// Returns the [SalesIQCallAction] for an action string from the native SDK,
+  /// or [invalid] when [value] is `null` or matches no action.
   ///
-  /// Converts a string representation of a call action (typically received from
-  /// native platforms or APIs) into the corresponding enum value. Returns [invalid]
-  /// if the value is null or does not match any known action.
-  ///
-  /// Parameters:
-  /// - [value]: The string representation of the call action. Can be null.
-  ///
-  /// Returns the corresponding [SalesIQCallAction] enum value, or [invalid]
-  /// if the value is null or doesn't match any known action.
-  ///
-  /// Example:
-  /// ```dart
-  /// final action = SalesIQCallAction.fromString('end');
-  /// // Returns SalesIQCallAction.end
-  /// ```
+  /// - [value]: The action string, such as `'end'`. It can be `null`.
   static SalesIQCallAction fromString(String? value) {
     if (value == null) {
       return SalesIQCallAction.invalid;
@@ -848,112 +431,42 @@ enum SalesIQCallAction {
   }
 }
 
-/// Represents the current state of a SalesIQ call.
+/// Represents the state of a SalesIQ call at one moment: its [status] and
+/// whether it is incoming.
 ///
-/// This class encapsulates comprehensive information about a call's current status
-/// and properties. It provides a snapshot of the call state at a specific moment
-/// and is used throughout the SalesIQ system to track and respond to call changes.
-///
-/// The state object includes:
-/// - Current call status (connecting, connected, ended, etc.)
-/// - Call direction information (incoming vs outgoing)
-/// - Additional call metadata and properties
-///
-/// This class is immutable and represents a point-in-time snapshot of call state.
-/// When call state changes, a new [SalesIQCallState] instance is created with
-/// updated information.
-///
-/// Example usage:
-/// ```dart
-/// final callState = await ZohoSalesIQCalls.currentState;
-///
-/// if (callState != null) {
-///   print('Call status: ${callState.status}');
-///
-///   if (callState.status.isCallActive) {
-///     showActiveCallUI();
-///   }
-///
-///   if (callState.isIncomingCall == true) {
-///     showIncomingCallControls();
-///   }
-/// }
-/// ```
+/// The object does not change. When the call state changes, the SDK sends a
+/// new [SalesIQCallState] in a [CallStateChanged] event.
 class SalesIQCallState {
-  /// The current status of the call.
+  /// The current status of the call, such as `calling`, `connected`, or
+  /// `ended`.
   ///
-  /// Indicates the current phase of the call lifecycle, such as calling,
-  /// connected, ended, etc. This status drives most call-related UI updates
-  /// and business logic decisions.
-  ///
-  /// See [SalesIQCallStatus] for all possible status values and their meanings.
+  /// For the list of statuses, check [SalesIQCallStatus].
   final SalesIQCallStatus status;
 
-  /// Indicates whether this is an incoming call.
+  /// Whether the call is incoming.
   ///
-  /// - `true`: The call was initiated by another party (incoming call)
-  /// - `false`: The call was initiated by the current user (outgoing call)
-  /// - `null`: Call direction is unknown or not applicable
+  /// - `true`: The call is incoming.
+  /// - `false`: The visitor started the call, so it is outgoing.
+  /// - `null`: The direction is unknown or does not apply.
   ///
-  /// This information is useful for:
-  /// - Displaying appropriate UI (answer/decline vs hang up)
-  /// - Applying different call handling logic
-  /// - Logging and analytics purposes
-  /// - Customizing call experience based on direction
+  /// Use it to choose the right controls, such as answer and decline buttons
+  /// for an incoming call, or a hang-up button.
   final bool? isIncomingCall;
 
-  /// Creates a new [SalesIQCallState] instance.
+  /// Creates a [SalesIQCallState].
   ///
-  /// Parameters:
-  /// - [status]: The current call status. Required.
-  /// - [isIncomingCall]: Optional boolean indicating call direction.
-  ///   Pass `null` if direction is unknown or not applicable.
-  ///
-  /// Example:
-  /// ```dart
-  /// final state = SalesIQCallState(
-  ///   status: SalesIQCallStatus.connected,
-  ///   isIncomingCall: true,
-  /// );
-  /// ```
+  /// - [status]: The status of the call.
+  /// - [isIncomingCall]: Whether the call is incoming. Pass `null` when the
+  ///   direction is unknown or does not apply.
   SalesIQCallState({required this.status, this.isIncomingCall});
 
-  /// Creates a [SalesIQCallState] from a map of data.
+  /// Creates a [SalesIQCallState] from the state map that the native SDK
+  /// sends. When [map] is `null`, the state has the status
+  /// [SalesIQCallStatus.invalid] and a `null` direction. A missing or unknown
+  /// `status` also gives [SalesIQCallStatus.invalid].
   ///
-  /// Deserializes call state information from a map structure, typically
-  /// received from the native platform or API responses. This factory method
-  /// handles the conversion of raw data into a properly typed state object.
-  ///
-  /// Parameters:
-  /// - [map]: Map containing call state data. Can be `null`.
-  ///
-  /// Expected map structure:
-  /// ```dart
-  /// {
-  ///   'status': 'connected',        // String status value
-  ///   'isIncomingCall': true,       // Boolean call direction
-  /// }
-  /// ```
-  ///
-  /// Returns a [SalesIQCallState] with:
-  /// - Parsed status from the 'status' field
-  /// - Call direction from the 'isIncomingCall' field
-  /// - Invalid status if map is null or malformed
-  ///
-  /// If the map is `null` or doesn't contain expected data, returns a state
-  /// with [SalesIQCallStatus.invalid] and `null` for call direction.
-  ///
-  /// Example:
-  /// ```dart
-  /// final stateData = {
-  ///   'status': 'connected',
-  ///   'isIncomingCall': false,
-  /// };
-  ///
-  /// final state = SalesIQCallState.fromMap(stateData);
-  /// print('Status: ${state.status}'); // SalesIQCallStatus.connected
-  /// print('Incoming: ${state.isIncomingCall}'); // false
-  /// ```
+  /// - [map]: The state map, with a `status` string and an `isIncomingCall`
+  ///   value. It can be `null`.
   factory SalesIQCallState.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) {
       return SalesIQCallState(

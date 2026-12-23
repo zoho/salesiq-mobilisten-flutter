@@ -1,147 +1,97 @@
 import 'package:salesiq_mobilisten_calls/salesiq_mobilisten_calls.dart';
 
-/// Base abstract class for all call-related events in the SalesIQ Mobilisten calls system.
+/// The base class of every call event that [ZohoSalesIQCalls.events] sends.
 ///
-/// This class serves as the foundation for all call events that can occur during
-/// the lifecycle of a SalesIQ call. It provides a common interface for handling
-/// different types of call events in a type-safe manner.
-///
-/// All concrete call event classes should extend this base class to ensure
-/// consistent event handling throughout the application.
-///
-/// Example usage:
-/// ```dart
-/// void handleCallEvent(CallEvent event) {
-///   if (event is CallStateChanged) {
-///     // Handle call state change
-///   } else if (event is QueuePositionChanged) {
-///     // Handle queue position change
-///   }
-/// }
-/// ```
+/// Check the type of each event to handle it.
 abstract class CallEvent {}
 
-/// Event fired when the visitor's position in the call queue changes.
+/// Sent when the visitor's position in the call queue changes.
 ///
-/// This event is triggered when there are changes to the visitors's position
-/// in the waiting queue for SalesIQ calls. It provides information about
-/// which conversation the change relates to and the new position in the queue.
-///
-/// A lower position number indicates the visitor is closer to being connected
-/// to an agent (position 1 means next in line).
-///
-/// Example usage:
-/// ```dart
-/// void onQueuePositionChanged(QueuePositionChanged event) {
-///   print('Conversation ${event.conversationId} is now at position ${event.position}');
-/// }
-/// ```
+/// Position 1 means that the visitor is next in line. A lower number means
+/// that the visitor is closer to an operator.
 class QueuePositionChanged extends CallEvent {
-  /// The unique identifier of the conversation for which the queue position changed.
+  /// The ID of the conversation whose queue position changed.
   ///
-  /// This ID can be used to correlate this event with a specific conversation
-  /// or call session in your application.
+  /// Use it to match the event with a call in your app.
   final String conversationId;
 
-  /// The new position in the call queue.
+  /// The visitor's new position in the call queue.
   ///
-  /// A value of 1 indicates the visitor is next in line to be connected.
-  /// Higher numbers indicate more people ahead in the queue.
-  /// This value should always be greater than 0.
+  /// It is always greater than 0, and 1 means that the visitor is next in
+  /// line.
   final int position;
 
-  /// Creates a new queue position changed event.
+  /// Creates a [QueuePositionChanged] event.
   ///
   /// Parameters:
-  /// - [conversationId]: The unique identifier of the conversation
-  /// - [position]: The new position in the queue (must be > 0)
+  /// - [conversationId]: The ID of the conversation whose queue position
+  ///   changed.
+  /// - [position]: The visitor's new position in the queue. It is greater
+  ///   than 0.
   QueuePositionChanged(this.conversationId, this.position);
 }
 
-/// Event fired when the state of a SalesIQ call changes.
+/// Sent when the state of a SalesIQ call changes.
 ///
-/// This event is triggered whenever there's a change in the call state,
-/// such as when a call is initiated, connected, ended, or encounters an error.
-/// It provides access to the complete call state information including
-/// status, participants, duration, and other call-related data.
-///
-/// This is one of the most important events for tracking call lifecycle
-/// and updating UI components that depend on call status.
-///
-/// Example usage:
-/// ```dart
-/// void onCallStateChanged(CallStateChanged event) {
-///   if (event.state.status.isCallActive) {
-///     showCallUI();
-///   } else {
-///     hideCallUI();
-///   }
-/// }
-/// ```
+/// It is sent each time a call starts, connects, ends, or fails. Its [state]
+/// has the new call status and whether the call is incoming.
 class CallStateChanged extends CallEvent {
-  /// The current state of the SalesIQ call.
+  /// The new state of the call.
   ///
-  /// This object contains comprehensive information about the call including:
-  /// - Call status (active, inactive, connecting, etc.)
-  /// - Participant information
-  /// - Call duration and timing
-  /// - Audio/video settings
-  /// - Any error states or messages
+  /// It has the call status, such as `connecting`, `connected`, or `ended`, and
+  /// whether the call is incoming.
   final SalesIQCallState state;
 
-  /// Creates a new call state changed event.
+  /// Creates a [CallStateChanged] event.
   ///
   /// Parameters:
-  /// - [state]: The new call state containing all relevant call information
+  /// - [state]: The new state of the call.
   CallStateChanged(this.state);
 }
 
-/// Event fired when an error occurs with the SalesIQ calls.
-///
-/// This event is triggered when there is an error in the call process, such as
-/// connection failures, media issues, or any other problems that prevent the call from functioning properly. It provides an error message that can be used for
-/// debugging or displaying user-friendly error information.
 
-/// Event fired when an error occurs during a SalesIQ call.
+/// Sent when an error occurs during a SalesIQ call.
 ///
-/// This event is triggered when there is an error in the call process, such as
-/// connection failures, media issues, or any other problems that prevent the call from functioning properly.
-/// It provides an error message, error code, and additional error info that can be used for
-/// debugging or displaying user-friendly error information.
+/// For example, the SDK cannot create the call, or a call action fails. The
+/// event has an error message, an error code, and more details in [info]. Use
+/// them to find the cause, or to show a clear message to the visitor.
 class CallErrorOccurred extends CallEvent {
-  /// The error message describing what went wrong.
+  /// The message that describes the error.
   final String errorMessage;
 
-  /// The error code associated with the error.
+  /// The code of the error.
   final int errorCode;
 
-  /// Additional error information, if available.
+  /// More details about the error, or `null` when there are none.
   final CallErrorInfo? info;
 
-  /// Creates a new [CallErrorOccurred] event.
+  /// Creates a [CallErrorOccurred] event.
   ///
   /// Parameters:
-  /// - [errorMessage]: The error message describing the failure.
-  /// - [errorCode]: The error code associated with the error.
-  /// - [info]: Additional error information, if available.
+  /// - [errorMessage]: The message that describes the error.
+  /// - [errorCode]: The code of the error.
+  /// - [info]: More details about the error, or `null` when there are none.
   CallErrorOccurred(this.errorMessage, this.errorCode, this.info);
 }
 
-/// Base class for additional error information related to call errors.
+/// Represents more details about a call error, in [CallErrorOccurred.info].
 ///
-/// This abstract class represents detailed error information that can be attached
-/// to a [CallErrorOccurred] event. Subclasses provide specific error context for
-/// different error scenarios, such as creation failures or action failures.
+/// Each subclass describes one kind of error: [CreationFailure] or
+/// [ActionFailure].
 abstract class CallErrorInfo {
-  /// The type of error info (e.g., "creationFailure", "actionFailure").
+  /// The kind of error: `creationFailure` or `actionFailure`.
   final String type;
 
-  /// Creates a new [CallErrorInfo] with the given [type].
+  /// Creates a [CallErrorInfo] of the given [type].
   CallErrorInfo(this.type);
 
-  /// Factory method to create a [CallErrorInfo] from a map.
+  /// Creates a [CallErrorInfo] from the error map that the native SDK sends.
   ///
-  /// Returns a [CreationFailure] or [ActionFailure] depending on the "type" field in [data].
+  /// Parameters:
+  /// - [data]: The error map. Its `type` field names the kind of error.
+  ///
+  /// Returns a [CreationFailure] or an [ActionFailure], based on the `type`
+  /// field, or `null` when the type is not recognized.
   static CallErrorInfo? fromMap(Map<dynamic, dynamic> data) {
     String type = data["type"];
     switch (type) {
@@ -154,10 +104,10 @@ abstract class CallErrorInfo {
   }
 }
 
-/// Error info for failures related to specific call actions.
+/// Represents the details of an error when a call action fails, such as
+/// accepting or ending a call.
 ///
-/// This class provides context about which call action failed, such as answering,
-/// holding, or ending a call. It is used as additional info in [CallErrorOccurred].
+/// It is the [CallErrorOccurred.info] of the error.
 class ActionFailure extends CallErrorInfo {
   /// The call action that failed.
   final SalesIQCallAction action;
@@ -165,51 +115,42 @@ class ActionFailure extends CallErrorInfo {
   /// Creates a new [ActionFailure] for the given [action].
   ActionFailure(this.action) : super("actionFailure");
 
-  /// Creates an [ActionFailure] from a map.
+  /// Creates an [ActionFailure] from the error map that the native SDK sends.
   ///
-  /// The [data] map must contain an "action" field.
+  /// Parameters:
+  /// - [data]: The error map. Its `action` field names the action that
+  ///   failed.
   static ActionFailure fromMap(Map<dynamic, dynamic> data) {
     SalesIQCallAction action = SalesIQCallAction.fromString(data["action"]);
     return ActionFailure(action);
   }
 }
 
-/// Error info for failures that occur during call creation.
+/// Represents the details of an error when the SDK cannot create or start a
+/// call.
 ///
-/// This class represents errors that happen when a call cannot be created or initialized.
-/// It is used as additional info in [CallErrorOccurred].
+/// It is the [CallErrorOccurred.info] of the error.
 class CreationFailure extends CallErrorInfo {
-  /// Creates a new [CreationFailure] instance.
+  /// Creates a [CreationFailure].
   CreationFailure() : super("creationFailure");
 
-  /// Creates a [CreationFailure] from a map.
+  /// Creates a [CreationFailure] from the error map that the native SDK sends.
+  ///
+  /// Parameters:
+  /// - [data]: The error map from the native SDK.
   static CreationFailure fromMap(Map<dynamic, dynamic> data) {
     return CreationFailure();
   }
 }
 
-/// Event fired when an unknown or unrecognized call state is encountered.
+/// Sent when the SDK receives a call event that it does not recognize.
 ///
-/// This event serves as a fallback for situations where the call system
-/// encounters a state that doesn't match any of the known call states.
-/// This can happen during system updates, when new call states are introduced,
-/// or when there are communication issues with the underlying call infrastructure.
-///
-/// Applications should handle this event gracefully, typically by logging
-/// the occurrence and maintaining the last known good state until a
-/// recognized state is received.
-///
-/// Example usage:
-/// ```dart
-/// void onUnknownCallState(UnknownCallState event) {
-///   logger.warning('Unknown call state encountered');
-///   // Maintain current UI state or show generic message
-/// }
-/// ```
+/// A later version of the native SDK can send events that this version does
+/// not know. Handle this event safely, for example by logging it and keeping
+/// your current UI.
 class UnknownCallState extends CallEvent {
-  /// Creates a new unknown call state event.
+  /// Creates an [UnknownCallState] event.
   ///
-  /// This constructor doesn't require any parameters as unknown states
-  /// typically don't carry additional context information.
+  /// The event has no fields.
   UnknownCallState();
 }

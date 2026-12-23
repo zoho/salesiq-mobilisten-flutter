@@ -19,7 +19,8 @@ extension SwiftMobilistenCallsPlugin {
                 lastMessageMap["sender"] = sender.name
                 lastMessageMap["senderId"] = sender.id
             }
-            lastMessageMap["time"] = lastMessage.time?.timeIntervalSince1970
+            // Milliseconds since the epoch, as on Android.
+            lastMessageMap["time"] = lastMessage.time.map { $0.timeIntervalSince1970 * 1000 }
             lastMessageMap["isRead"] = lastMessage.isRead
             lastMessageMap["sentByVisitor"] = lastMessage.sentByUser
 
@@ -68,7 +69,7 @@ extension SwiftMobilistenCallsPlugin {
                 mediaMap["endTime"] = Int(endTime)
             }
             
-            mediaMap["initiatedBy"] = getVisitorType(media.endedBy)
+            mediaMap["initiatedBy"] = getVisitorType(media.initiatedBy)
             
             if let pickupTime = media.pickupTime {
                 mediaMap["pickupTime"] = Int(pickupTime)
@@ -111,8 +112,11 @@ extension SwiftMobilistenCallsPlugin {
         switch status {
         case .ended:
             return "ended"
-        case .missed, .rejected:
+        case .missed:
             return "missed"
+        case .rejected:
+            // iOS only: Android has no rejected status.
+            return "rejected"
         case .cancelled:
             return "cancelled"
         case .connected:

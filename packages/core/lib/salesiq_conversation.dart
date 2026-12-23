@@ -1,22 +1,46 @@
 import 'package:salesiq_mobilisten_core/utils/primitive_type_cast_utils.dart';
 
-/// This file is part of the ZOHO Flutter SDK.
-/// SalesIQConversation is an abstract class that represents a conversation in the Zoho SalesIQ system.
-/// It can be either a chat conversation or a call conversation.
-abstract class SalesIQConversation {
-  /// Unique identifier for the conversation.
+/// A conversation in Zoho SalesIQ: a [SalesIQChatConversation] or a
+/// [SalesIQCallConversation].
+sealed class SalesIQConversation {
+  /// The unique ID of the conversation.
   final String? id;
+
+  /// The custom conversation ID that was passed when the chat or call started,
+  /// if any.
   final String? customConversationId;
+
+  /// The question that the conversation started with, if any.
   final String? question;
+
+  /// The unique ID of the operator who handles the conversation, if one is
+  /// assigned.
   final String? attenderId;
+
+  /// The name of the operator who handles the conversation, if one is assigned.
   final String? attenderName;
+
+  /// The email address of the operator who handles the conversation, if one is
+  /// assigned.
   final String? attenderEmail;
+
+  /// The name of the department that handles the conversation, if any.
   final String? departmentName;
+
+  /// The feedback that the visitor gave, if any.
   final String? feedback;
+
+  /// The rating that the visitor gave, if any.
   final String? rating;
+
+  /// The visitor's position in the queue. It is `-1` when the conversation is
+  /// not in the queue.
   final int queuePosition;
+
+  /// The call or media details of the conversation, if any.
   final Media? media;
 
+  /// Creates a conversation with the given common attributes.
   SalesIQConversation({
     this.id,
     this.customConversationId,
@@ -31,8 +55,14 @@ abstract class SalesIQConversation {
     this.media,
   });
 
+  /// Converts this conversation to a map that the native SDKs can read.
   Map<String, dynamic> toMap();
 
+  /// Builds a [SalesIQChatConversation] or a [SalesIQCallConversation] from the
+  /// native [map], based on its `type`. Returns `null` when [map] is empty or
+  /// not valid.
+  ///
+  /// - [map]: The conversation data that the native SDK sends.
   static SalesIQConversation? fromMap(Map<dynamic, dynamic>? map) {
     if (map == null ||
         map.isEmpty ||
@@ -53,12 +83,21 @@ abstract class SalesIQConversation {
   }
 }
 
-class SalesIQChatConversation extends SalesIQConversation {
+/// A chat conversation, which is a [SalesIQConversation] whose type is `chat`.
+final class SalesIQChatConversation extends SalesIQConversation {
+  /// Whether the current attender is a bot.
   final bool isBotAttender;
+
+  /// The current status of the chat.
   final ChatStatus? status;
+
+  /// The number of unread messages in the chat.
   final int unreadCount;
+
+  /// The most recent message in the chat, if any.
   final SalesIQMessage? lastSalesIQMessage;
 
+  /// Creates a chat conversation with the given attributes.
   SalesIQChatConversation(
     String? id,
     String? customConversationId,
@@ -89,6 +128,7 @@ class SalesIQChatConversation extends SalesIQConversation {
           media: media,
         );
 
+  /// Converts this conversation to a map that the native SDKs can read.
   @override
   Map<String, dynamic> toMap() {
     return {
@@ -136,9 +176,12 @@ class SalesIQChatConversation extends SalesIQConversation {
   }
 }
 
-class SalesIQCallConversation extends SalesIQConversation {
+/// A call conversation, which is a [SalesIQConversation] whose type is `call`.
+final class SalesIQCallConversation extends SalesIQConversation {
+  /// The current status of the call.
   final CallStatus? status;
 
+  /// Creates a call conversation with the given attributes.
   SalesIQCallConversation(
     String? id,
     String? customConversationId,
@@ -165,6 +208,7 @@ class SalesIQCallConversation extends SalesIQConversation {
             queuePosition: queuePosition,
             media: media);
 
+  /// Converts this conversation to a map that the native SDKs can read.
   @override
   Map<String, dynamic> toMap() {
     return {
@@ -206,17 +250,37 @@ class SalesIQCallConversation extends SalesIQConversation {
   }
 }
 
+/// The call or media details of a [SalesIQConversation].
 class Media {
+  /// The unique ID of the media session.
   final String? id;
+
+  /// The time when the media session ended, in epoch milliseconds, if it has
+  /// ended.
   final int? endTime;
+
+  /// The party that started the media session.
   final UserType? initiatedBy;
+
+  /// The time when the media session was picked up, in epoch milliseconds.
   final int? pickupTime;
+
+  /// The time when the media session connected, in epoch milliseconds.
   final int? connectedTime;
+
+  /// The current status of the media session.
   final MediaStatus? status;
+
+  /// The party that ended the media session.
   final UserType? endedBy;
+
+  /// The media type, such as audio.
   final String? type;
+
+  /// The time when the media session was created, in epoch milliseconds.
   final int? createdTime;
 
+  /// Creates a media session with the given attributes.
   Media({
     this.id,
     this.endTime,
@@ -229,6 +293,10 @@ class Media {
     this.createdTime,
   });
 
+  /// Builds a [Media] from the native [map]. Returns `null` when [map] is
+  /// `null`.
+  ///
+  /// - [map]: The media data that the native SDK sends.
   static Media? fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return null;
     return Media(
@@ -244,6 +312,7 @@ class Media {
     );
   }
 
+  /// Converts this media session to a map that the native SDKs can read.
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -259,15 +328,37 @@ class Media {
   }
 }
 
+/// Defines the status of a [Media] session.
 enum MediaStatus {
+  /// The media session ended.
   ended,
-  missed,
-  cancelled,
-  connected,
-  invited,
-  initiated,
-  accepted;
 
+  /// Nobody answered the call, so the media session was missed.
+  missed,
+
+  /// The media session was canceled.
+  cancelled,
+
+  /// The media session is connected.
+  connected,
+
+  /// The invite for the media session was sent.
+  invited,
+
+  /// The media session was started.
+  initiated,
+
+  /// The media session was accepted.
+  accepted,
+
+  /// The call was rejected. Only iOS reports it. Android reports a rejected
+  /// call as [missed].
+  rejected;
+
+  /// Returns the [MediaStatus] that matches [status], or `null` if it is not
+  /// recognized.
+  ///
+  /// - [status]: The media status that the native SDK sends.
   static MediaStatus? fromString(String? status) {
     switch (status?.toLowerCase()) {
       case 'ended':
@@ -284,16 +375,27 @@ enum MediaStatus {
         return MediaStatus.initiated;
       case 'accepted':
         return MediaStatus.accepted;
+      case 'rejected':
+        return MediaStatus.rejected;
       default:
         return null;
     }
   }
 }
 
+/// Defines a party in a conversation or media session.
 enum UserType {
+  /// The visitor, who is the person who chats with you through your app.
   visitor,
+
+  /// The operator, who is a person in your SalesIQ portal who chats with
+  /// visitors.
   operator;
 
+  /// Returns the [UserType] that matches [type], or `null` if it is not
+  /// recognized.
+  ///
+  /// - [type]: The user type that the native SDK sends.
   static UserType? fromString(String? type) {
     switch (type?.toLowerCase()) {
       case 'visitor':
@@ -306,14 +408,30 @@ enum UserType {
   }
 }
 
+/// Defines the status of a [SalesIQChatConversation].
 enum ChatStatus {
+  /// The chat is waiting in the queue.
   waiting,
+
+  /// The chat is connected to an operator.
   connected,
+
+  /// No operator answered, so the chat was missed.
   missed,
+
+  /// The chat is closed.
   closed,
+
+  /// A trigger started the chat.
   triggered,
+
+  /// The chat started proactively.
   proactive;
 
+  /// Returns the [ChatStatus] that matches [status], or `null` if it is not
+  /// recognized.
+  ///
+  /// - [status]: The chat status that the native SDK sends.
   static ChatStatus? fromString(String? status) {
     switch (status?.toLowerCase()) {
       case 'waiting':
@@ -334,12 +452,24 @@ enum ChatStatus {
   }
 }
 
+/// Defines the status of a [SalesIQCallConversation].
 enum CallStatus {
+  /// The call is waiting in the queue.
   waiting,
+
+  /// The call is connected to an operator.
   connected,
+
+  /// Nobody answered the call.
   missed,
+
+  /// The call is closed.
   closed;
 
+  /// Returns the [CallStatus] that matches [status], or `null` if it is not
+  /// recognized.
+  ///
+  /// - [status]: The call status that the native SDK sends.
   static CallStatus? fromString(String? status) {
     switch (status?.toLowerCase()) {
       case 'waiting':
@@ -356,19 +486,36 @@ enum CallStatus {
   }
 }
 
+/// A single message in a [SalesIQChatConversation].
 class SalesIQMessage {
+  /// The display name of the message sender.
   final String? sender;
+
+  /// The text of the message.
   final String? text;
+
+  /// The message type.
   final String? type;
+
   final String?
       _senderId; // This is private in Kotlin, we'll keep it the same in Dart
+
+  /// The time when the message was sent, in epoch milliseconds.
   final int? time;
+
+  /// Whether the message has been read.
   final bool isRead;
+
+  /// Whether the message was sent by the visitor.
   final bool sentByVisitor;
+
+  /// The attached file, if any.
   final SalesIQFile? file;
+
+  /// The delivery status of the message.
   final Status? status;
 
-  // Constructor
+  /// Creates a message with the given attributes.
   SalesIQMessage({
     this.sender,
     this.text,
@@ -381,7 +528,8 @@ class SalesIQMessage {
     this.status,
   }) : _senderId = senderId;
 
-  // Computed property for senderId
+  /// The normalized ID of the sender. The SDK removes the prefix that the
+  /// native SDK adds to the raw sender ID.
   String? get senderId {
     if (_senderId?.startsWith("\$") == true) {
       return _senderId?.substring(1);
@@ -393,6 +541,10 @@ class SalesIQMessage {
     }
   }
 
+  /// Builds a [SalesIQMessage] from the native [map]. Returns `null` when [map]
+  /// is `null`.
+  ///
+  /// - [map]: The message data that the native SDK sends.
   static SalesIQMessage? fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return null;
 
@@ -409,6 +561,7 @@ class SalesIQMessage {
     );
   }
 
+  /// Converts this message to a map that the native SDKs can read.
   Map<String, dynamic> toMap() {
     return {
       'sender': sender,
@@ -424,13 +577,21 @@ class SalesIQMessage {
   }
 }
 
+/// A file that is attached to a [SalesIQMessage].
 class SalesIQFile {
+  /// The name of the file.
   final String? name;
+
+  /// The MIME content type of the file.
   final String? contentType;
+
+  /// An optional comment about the file.
   final String? comment;
+
+  /// The size of the file in bytes.
   final int? size;
 
-  // Constructor
+  /// Creates a file with the given attributes.
   SalesIQFile({
     this.name,
     this.contentType,
@@ -438,6 +599,10 @@ class SalesIQFile {
     this.size,
   });
 
+  /// Builds a [SalesIQFile] from the native [map]. Returns `null` when [map] is
+  /// `null`.
+  ///
+  /// - [map]: The file data that the native SDK sends.
   static SalesIQFile? fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return null;
     return SalesIQFile(
@@ -448,6 +613,7 @@ class SalesIQFile {
     );
   }
 
+  /// Converts this file to a map that the native SDKs can read.
   Map<String, dynamic> toMap() {
     return {
       'name': name,
@@ -458,12 +624,24 @@ class SalesIQFile {
   }
 }
 
+/// Defines the delivery status of a [SalesIQMessage].
 enum Status {
+  /// The message is being sent.
   sending,
+
+  /// An attachment is being uploaded.
   uploading,
+
+  /// The message was sent.
   sent,
+
+  /// The message failed to send.
   failed;
 
+  /// Returns the [Status] that matches [status], or `null` if it is not
+  /// recognized.
+  ///
+  /// - [status]: The message status that the native SDK sends.
   static Status? fromString(String? status) {
     switch (status?.toLowerCase()) {
       case 'sending':

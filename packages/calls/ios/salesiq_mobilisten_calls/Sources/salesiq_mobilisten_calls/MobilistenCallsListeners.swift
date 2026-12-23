@@ -1,4 +1,6 @@
+import Foundation
 import MobilistenCallsCore
+import MobilistenCore
 
 class MobilistenCallsListeners: NSObject, ZohoSalesIQCallDelegate {
     func queuePositionDidChange(for conversationID: String, position: Int) {

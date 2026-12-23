@@ -26,23 +26,41 @@ export 'package:salesiq_mobilisten/siqtheme/siqnonetworkbannertheme.dart';
 export 'package:salesiq_mobilisten/siqtheme/siqofflinebannertheme.dart';
 export 'package:salesiq_mobilisten/siqtheme/siqtabbartheme.dart';
 
+/// The visual theme of the SDK's UI. It groups the theme settings of each
+/// component in one object, such as the launcher, tab bar, navigation,
+/// conversation, and chat.
 class SIQTheme {
   // ignore_for_file: public_member_api_docs
 
+  /// The SDK's primary accent color. The SDK derives the colors of buttons, the launcher, links,
+  /// selected states, and highlights from it.
   String? themeColor;
+  /// The theme options for the floating chat launcher button.
   SIQLauncherTheme launcher;
+  /// The theme options for the tab bar of the SDK home screen.
   SIQTabBarTheme tabBar;
+  /// The theme options for the navigation bar at the top of SDK screens.
   SIQNavigationTheme navigation;
+  /// The theme options for the empty-state view shown when there are no conversations.
   SIQEmptyViewTheme emptyView;
+  /// The theme options for the banner shown when the brand is offline.
   SIQOfflineBannerTheme offlineBanner;
+  /// The theme options for the banner shown while the device has no network connection.
   SIQNoNetworkBannerTheme networkWaitingBanner;
+  /// The theme options for the conversation list screen.
   SIQConversationTheme conversation;
+  /// The theme options for the Knowledge Base screens that show articles.
   SIQFAQTheme faq;
+  /// The theme options for the chat window.
   SIQChatWindowTheme chat;
+  /// The theme options for the pre-chat and offline forms.
   SIQChatFormTheme form;
+  /// The theme options for the post-chat feedback screen.
   SIQFeedbackTheme feedback;
+  /// The theme options for the in-app notification banner.
   SIQInAppNotificationTheme inAppNotification;
 
+  /// Creates a theme. Each part that you leave out keeps its default colors.
   SIQTheme({
     this.themeColor,
     SIQLauncherTheme? launcher,
@@ -71,6 +89,7 @@ class SIQTheme {
         feedback = feedback ?? SIQFeedbackTheme(),
         inAppNotification = inAppNotification ?? SIQInAppNotificationTheme();
 
+  /// Converts this theme to a map that the native SDKs can read.
   Map<String, dynamic> toMap() {
     return {
       'themeColor': colorToHex(themeColor),

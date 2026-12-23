@@ -1,4 +1,4 @@
-[![SupportedLanguages](https://img.shields.io/badge/Platforms-iOS%20%7C%20%20Android-green.svg)](https://flutter.dev/) [![Version](https://img.shields.io/badge/version-6.6.12-blue.svg)](https://mobilisten.io/)
+[![SupportedLanguages](https://img.shields.io/badge/Platforms-iOS%20%7C%20%20Android-green.svg)](https://flutter.dev/) [![Version](https://img.shields.io/badge/version-7.0.0-blue.svg)](https://mobilisten.io/)
 
 # Zoho SalesIQ Mobilisten Flutter Plugin
 
@@ -19,27 +19,32 @@ Ensure that your project meets the following requirements:
 - Required Permissions:
     - android.permission.INTERNET (Required for network operations)
 
-**iOS**: iOS 13 or above is required.
+**iOS**: iOS 15 or above is required.
 
 ### Installation steps:
-1. Add Mobilisten as a dependency within the `pubspec.yaml` file as shown below.
+1. Add Mobilisten as a dependency. Run the following command, which adds the latest version to your `pubspec.yaml` file:
+```bash
+flutter pub add salesiq_mobilisten
+```
+
+Or add it to the `pubspec.yaml` file yourself, as shown below.
 ```diff
 dependencies:
   flutter:
     sdk: flutter
-+ salesiq_mobilisten: ^6.6.12
++ salesiq_mobilisten: ^7.0.0
 
 // Add this only if you want to integrate Mobilisten Calls along with Mobilisten
-+ salesiq_mobilisten_calls: ^0.0.13
++ salesiq_mobilisten_calls: ^1.0.0
 ```
 
 Refer to
 this [README](https://github.com/zoho/salesiq-mobilisten-flutter/tree/main/packages/calls/README.md)
 for more details with calls integration
 
-2. Run `flutter pub get` to fetch dependencies for the project.
+2. If you edited the `pubspec.yaml` file yourself, run `flutter pub get` to fetch dependencies for the project.
 
-3. Navigate to the `ios` directory and run the `pod install` command.
+3. If your app uses CocoaPods, navigate to the `ios` directory and run the `pod install` command. The first run downloads the iOS SDK (about 150 MB), so it needs network access, also in CI. If your app uses Swift Package Manager, skip this step.
 
 4. Add the following permissions in the **Info.plist** file for the iOS Runner project.
    ![Mobilisten iOS Permissions Info.plist](https://www.zohowebstatic.com/sites/default/files/u71249/SDK2/cordova-installation-step2.png)
@@ -115,7 +120,7 @@ if (io.Platform.isIOS || io.Platform.isAndroid) {
         accessKey = "INSERT_ANDROID_ACCESS_KEY";
     }
 SalesIQConfiguration configuration =
-SalesIQConfiguration(appKey: appKey, accessKey: accessKey)
+SalesIQConfiguration(appKey: appKey, accessKey: accessKey);
 ZohoSalesIQ.initialize(configuration).then((_) {
         // initialization successful
         ZohoSalesIQ.launcher.show(VisibilityMode.always); // Invoking Launcher.show() is optional.

@@ -41,7 +41,7 @@ class SIQMessageCommonTheme {
 
   String? deletingMessageTitleColor;
   String? deliveryStatusIconColor;
-  String? repliedMessageHighLightColor;
+  String? repliedMessageHighlightColor;
   String? incomingMessageReplyIconColor;
   String? outgoingMessageReplyIconColor;
 
@@ -75,7 +75,7 @@ class SIQMessageCommonTheme {
     this.outgoingDeletedMessageColor,
     this.deletingMessageTitleColor,
     this.deliveryStatusIconColor,
-    this.repliedMessageHighLightColor,
+    this.repliedMessageHighlightColor,
     this.incomingMessageReplyIconColor,
     this.outgoingMessageReplyIconColor,
     SIQLoadMoreViewTheme? loadMore,
@@ -120,7 +120,8 @@ class SIQMessageCommonTheme {
       'outgoingDeletedMessageColor': colorToHex(outgoingDeletedMessageColor),
       'deletingMessageTitleColor': colorToHex(deletingMessageTitleColor),
       'deliveryStatusIconColor': colorToHex(deliveryStatusIconColor),
-      'repliedMessageHighLightColor': colorToHex(repliedMessageHighLightColor),
+      // The key that the bundled iOS SDK (11.1.0) reads.
+      'repliedMessageHighLightColor': colorToHex(repliedMessageHighlightColor),
       'incomingMessageReplyIconColor':
           colorToHex(incomingMessageReplyIconColor),
       'outgoingMessageReplyIconColor':
