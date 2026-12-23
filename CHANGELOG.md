@@ -1,23 +1,23 @@
 ## Mobilisten Plugin Changelog
 
-### 7.0.0 - 22 Dec 2026
+### 7.0.0 - 23 Dec 2026
 
-The first stable release of 7.0.0. It includes 7.0.0-beta.1 to 7.0.0-beta.3, listed below, and these changes since 7.0.0-beta.3.
+The first stable release of 7.0.0. It has everything from 7.0.0-beta.1 to 7.0.0-beta.3, and the following changes.
 
-> **Upgrading from 6.x?** 7.0.0 works only on SalesIQ portals migrated to Brands v2.0. It needs Flutter 3.38, Dart 3.10, iOS 15.0, and Android API level 23. Read the Migration guide in the [Flutter SDK documentation](https://www.zoho.com/salesiq/help/developer-guides/flutter-sdk-installation.html) first.
+> **Upgrading from 6.x?** 7.0.0 works only on SalesIQ portals migrated to Brands v2.0. It needs Flutter 3.38, Dart 3.10, iOS 15.0, and Android API level 23. Read the Migration guide in the Flutter SDK documentation first.
 
 #### ⚠️ Breaking changes
 
-- Knowledge Base: `Resource` is a sealed class, either a `ResourceArticle` (`title`, `content`) or a `ResourceFAQ` (`defaultQuestion`, `questions`, `answer`, with the question as `title`). `questions` is available only on Android. The models are immutable, and `Resource.id`, `User.id`, `ResourceCategory.id`, `ResourceDepartment.id`, and `ResourceDepartment.name` are required. `Stats` and `ResourceCategory` counts are `int`, and `-1` when not available. `Result.resources` is a `List<Resource>` that leaves out items without an ID.
-- Screens: `SIQScreen`, `SIQConversationList`, and `SIQSessionBehavior` are sealed classes. `SIQSessionBehavior.alwaysNew()` and `.continueOrNew()` need a session type, kept in `type`. `SIQConversationScreen.withId()` needs a `sessionType`, and `SIQConversationScreen.withList()` needs a `list`. `SIQConversationList.chat()` and `.call()` now show ongoing conversations instead of all of them, and `withId()` shows no list by default.
-- `SalesIQNotificationPayload` is sealed with final subclasses, and `SalesIQNotificationPayloadCallDetails.operation` is required.
-- New enum values (`ResourceType.faqs`, `SIQWidget.faqs`, `MediaStatus.rejected`, and `SIQConfiguration` keys) need a case in any `switch` statement that has no `default`.
-- The queue position event is now `chatQueuePositionChanged` on both platforms. Change any comparison with the string `'chatQueuePositionChange'`. The `SIQEvent` constant keeps working.
-- iOS: `SIQConfiguration.SecretFieldsProviderTimeout` and `DisplayFieldsProviderTimeout` take milliseconds, as `setTimeout` does. Multiply any value that you set in seconds by 1000.
-- iOS: from iOS SDK 11.1.0, `processNotificationWithInfoForiOS` no longer opens the chat. If you handle notifications yourself, pass taps to `notification.handlePushNotificationAction`.
-- iOS theme: use `incomingCommentBackgroundColor` and `outgoingCommentBackgroundColor` in `SIQFileMessageTheme`, and `repliedMessageHighlightColor` in `SIQMessageCommonTheme`.
-- `SIQConfiguration`: use `ChatBotCarouselCardPropertiesOrientation` and `ChatBotCarouselCardImageVisibility` for the carousel cards of a bot. These keys have new names.
-- Android: five string keys that apps can override are renamed. If you override one in `strings.xml`, use the new name.
+- `Resource` is now a sealed class. A resource is a `ResourceArticle` or a `ResourceFAQ`, and `content` is available only on `ResourceArticle`.
+- The resource models are now immutable. `id` is required on `Resource`, `User`, `ResourceCategory`, and `ResourceDepartment`. Counts are `int`, and `-1` when not available.
+- `SIQScreen`, `SIQConversationList`, and `SIQSessionBehavior` are now sealed classes. `SIQSessionBehavior.alwaysNew()` and `.continueOrNew()` need a session type, which you read from `type`.
+- `SIQConversationScreen.withId()` needs a `sessionType`, and `withList()` needs a `list`. By default, `withId()` shows no list, and `SIQConversationList.chat()` and `.call()` show only ongoing conversations.
+- `SalesIQNotificationPayload` is now a sealed class, and `SalesIQNotificationPayloadCallDetails.operation` is required.
+- `ResourceType`, `SIQWidget`, `MediaStatus`, and `SIQConfiguration` have new values. If a `switch` statement over one of them has no `default` case, add the new cases.
+- The queue position event is now `chatQueuePositionChanged` on both platforms. If you compare with the string `'chatQueuePositionChange'`, change it. The `SIQEvent` constant still works.
+- iOS: `SIQConfiguration.SecretFieldsProviderTimeout` and `DisplayFieldsProviderTimeout` now take milliseconds, as on Android. Multiply a value in seconds by 1000.
+- iOS: `processNotificationWithInfoForiOS` no longer opens the chat. If you handle notifications yourself, pass taps to `notification.handlePushNotificationAction`.
+- Android: five string keys are renamed. If you override one in `strings.xml`, use the new name.
 
   | Old key | New key |
   |---|---|
@@ -29,52 +29,58 @@ The first stable release of 7.0.0. It includes 7.0.0-beta.1 to 7.0.0-beta.3, lis
 
 #### ✨ New
 
-- FAQs on iOS: `ResourceType.faqs` works with every `knowledgeBase` API on both platforms, with `SIQWidget.faqs` for the homepage and `SIQKnowledgeBaseScreen.faqs()` to open them. `SIQKnowledgeBaseScreen.both()` opens articles and FAQs together on Android.
-- `ZohoSalesIQ.trigger.setDataProvider()` gives the SDK visitor display fields each time it starts a trigger. `SalesIQTrigger.source` tells you what started it.
-- `ZohoSalesIQ.chat.getList()` returns the visitor's chats as `SalesIQConversation` objects. Pass a `SIQChatStatus` to filter them. Every status works on both platforms.
+- FAQs in the Knowledge Base. Use `ResourceType.faqs` with the `knowledgeBase` APIs on Android and iOS. Show FAQs on the homepage with `SIQWidget.faqs`, and open them with `SIQKnowledgeBaseScreen.faqs()`.
+- `SIQKnowledgeBaseScreen.both()` opens Articles and FAQs in one screen. It works only on Android. On iOS, `present` fails with the code `-1006`.
+- Dynamic FAQs, which collect the visitor's input in a form before they answer.
+- Chats handled by an AI agent (Zia Agent).
+- **Restart** and **Setback** buttons in bot chats. The visitor can start the bot flow again or go back one step. On iOS, style the buttons with `SIQMessageTheme.commandActionButton`.
+- `ZohoSalesIQ.trigger.setDataProvider()` gives the SDK the visitor's display fields each time a trigger starts. `SalesIQTrigger.source` tells you what started the trigger.
+- `ZohoSalesIQ.chat.getList()` returns the visitor's chats as `SalesIQConversation` objects. To filter them, pass a `SIQChatStatus`.
 - `ZohoSalesIQ.setTimeout()` sets how long the SDK waits for your data provider, in milliseconds.
-- Android `SIQConfiguration` keys: `FeedbackCardsDeletionExpiryDuration`, `ReplyEnabled`, and `AllowTriggersInsideSDKChatWidget`. iOS ignores them.
-- iOS theme: `SIQMessageTheme.commandActionButton` styles the **Restart** and **Setback** buttons of a bot.
-- From the native SDKs, with no code change: Dynamic FAQs, AI agent (Zia Agent) chats, and **Restart** and **Setback** bot actions on both platforms. On Android, also a leave-a-message option when all operators are busy, follow-ups and attachments on articles and FAQs, and video playback in the media viewer. The `siq_dialog_sub_text_color` theme attribute colors the text below the title of SDK dialogs.
+- iOS: rich push notifications. A notification shows the sender and the message, a long press previews a photo or video, and the visitor can reply to a proactive chat from the notification. To turn them on, add the notification extensions to your iOS app, as the [iOS SDK 11.2.0 release notes](https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP/releases/tag/11.2.0) explain.
+- Android: a "Leave a message" prompt when all operators are busy, follow-ups and attachments on Articles and FAQs, and video playback in the media viewer.
+- Android: four `SIQConfiguration` keys, `StopAVLibraryInitialization`, `FeedbackCardsDeletionExpiryDuration`, `ReplyEnabled`, and `AllowTriggersInsideSDKChatWidget`. iOS ignores them.
+- Android: the `siq_dialog_sub_text_color` theme attribute, which colors the text below the title of SDK dialogs.
 
 #### 🔧 Changed
 
-- iOS: the plugin no longer installs the iOS SDK from CocoaPods. With Swift Package Manager, it uses `SalesIQ-Mobilisten-iOS-SP` 11.2.1. With CocoaPods, `pod install` downloads the same release from GitHub and checks its SHA-256, so the first `pod install` needs network access.
-- iOS: `ZohoSalesIQ.present()` without a screen opens the SDK the way a tap on the chat button does, and follows `showHomepage`.
-- iOS: when the plugin handles push notifications, it passes taps and the **Reply**, **Accept**, and **Decline** actions to `handlePushNotificationAction`, which opens the chat. Notifications that arrive while the app is open also play their sound and update the badge.
-- iOS: when an operator reopens a closed or missed chat, it becomes active again in the visitor's app. `knowledgeBase.isEnabled` returns `false` after `setVisibility` hides a resource type, and `getCategories` fails when the Knowledge Base is turned off.
-- Android: the chat button follows the **Avail floating chat button for your app** setting in the SalesIQ console. To keep showing it, call `ZohoSalesIQ.launcher.show(VisibilityMode.always)`.
-- Android: the `chatReopened` event also fires when an operator reopens a chat. To rename the folder for images and videos downloaded from a chat, override the `siq_mobilisten_media_folder_name` string resource.
-- A notification payload includes the `department` whenever SalesIQ sends one, even without an ID.
+- iOS: the plugin no longer gets the iOS SDK from CocoaPods. The CocoaPods trunk became read-only on 2 December 2026, so iOS SDK 11.2.0 and later are released only as a Swift package. Swift Package Manager installs the SDK as before. If your app uses CocoaPods, `pod install` now downloads the same release from GitHub and verifies its SHA-256 checksum, so the first `pod install` needs network access.
+- iOS: `ZohoSalesIQ.present()` without a screen now opens the SDK as a tap on the chat button does, and it follows `showHomepage`.
+- iOS: when the plugin handles push notifications, a tap opens the chat, and the **Reply**, **Accept**, and **Decline** actions work. Notifications that arrive while the app is open also play a sound and update the badge.
+- iOS: when an operator reopens a closed or missed chat, the chat becomes active again in your app.
+- iOS: `knowledgeBase.isEnabled` returns `false` for a resource type that `setVisibility` hides, and `getCategories` fails when the Knowledge Base is turned off.
+- The chat button now follows the **Avail floating chat button for your app** setting in the SalesIQ console, on Android and iOS. To show it always, call `ZohoSalesIQ.launcher.show(VisibilityMode.always)`.
+- Android: the `chatReopened` event also fires when an operator reopens a chat.
 
 #### 🐞 Fixed
 
-- Futures that never completed: `chat.end`, `sendEvent`, `visitor.performCustomAction`, and `notification.registerPush` on both platforms, `conversation.setDataProvider` and `setCustomFont` on Android, and `enablePushForiOS`, `processNotificationWithInfoForiOS`, `handleNotificationResponseForiOS`, and completing a chat action on iOS.
-- Platform-only methods threw a `MissingPluginException` or never completed on the other platform. They now log that they were skipped and complete, except `logger.writeLogForiOS`, which fails with the code `-1007` on Android.
+- These calls returned a `Future` that never completed: `chat.end`, `sendEvent`, `visitor.performCustomAction`, and `notification.registerPush`. On Android, also `refreshData`, `conversation.setDataProvider`, and `setCustomFont`. On iOS, also `enablePushForiOS`, `processNotificationWithInfoForiOS`, `handleNotificationResponseForiOS`, and completing a chat action.
+- A method that works on only one platform threw a `MissingPluginException` or never completed on the other platform. The plugin now skips it and logs a message. The exception is `logger.writeLogForiOS`, which fails with the code `-1007` on Android.
 - Android:
-  - `getChatsWithFilter()` with `SIQChatStatus.triggered` or `proactive` failed with the code `604`. It now returns those chats.
+  - `getChatsWithFilter()` failed with the code `604` for `SIQChatStatus.triggered` and `proactive`.
   - Chat events crashed in Dart, because the last message time arrived as a string.
-  - The rating and feedback events are now `chatRatingReceived` and `chatFeedbackReceived`, so they match the `SIQEvent` constants.
+  - The rating and feedback events did not match the `SIQEvent` constants. They are now `chatRatingReceived` and `chatFeedbackReceived`.
   - A message that failed to send had a `null` status. It is now `Status.failed`.
   - `getPayload` returned `null` for call notifications. It now returns a `SalesIQNotificationPayloadCallDetails`.
-  - `updateConfiguration` crashed the app on a value of the wrong type. It now logs the error and skips the setting.
+  - `updateConfiguration` crashed the app when a value had the wrong type. It now logs the error and skips the setting.
 - iOS:
-  - Events now reach Dart on the main thread.
-  - `SIQSendEvent.completeChatAction` ignored the success flag when there was no message, and two runs of an action at the same time replaced each other's result.
-  - The conversation data provider made the SDK wait for its timeout for a kind of field that your app does not provide.
+  - Other push plugins, such as `firebase_messaging`, missed your app's own notifications, because the plugin marked every notification as handled.
   - `launcher.setMinimumPressDuration` read milliseconds as seconds, so the visitor had to press the launcher much longer before they could drag it.
-  - The plugin marked every notification as handled, so other push plugins, such as `firebase_messaging`, missed your app's own notifications.
-  - From iOS SDK 11.2.1: a freeze of the calendar card on iOS 27, and a picker sheet that showed black in dark mode.
+  - `SIQSendEvent.completeChatAction` ignored the success flag when there was no message. Two runs of an action at the same time also replaced each other's result.
+  - The SDK waited for the full data provider timeout when your app provided only secret fields or only display fields.
+  - Events did not always reach Dart on the main thread.
+  - The calendar card froze on iOS 27, and a picker sheet appeared black in dark mode.
 
 #### 🗑️ Deprecated
 
-- `ZohoSalesIQ.handleNotificationResponseForiOS`, which now does the same as `processNotificationWithInfoForiOS`. To open the chat from a tap, use `notification.handlePushNotificationAction`.
-- `SIQEvent.chatQueuePositionChange`. Use `SIQEvent.chatQueuePositionChanged`. The old constant has the new value.
+- `ZohoSalesIQ.handleNotificationResponseForiOS`. Use `processNotificationWithInfoForiOS`, which now does the same. To open the chat from a tap, use `notification.handlePushNotificationAction`.
+- `SIQEvent.chatQueuePositionChange`. Use `SIQEvent.chatQueuePositionChanged`.
 
 #### 📦 Native SDKs and requirements
 
-- Android SDK 9.1.0 (core 0.1.7, Calls 0.1.6), from 9.0.2. iOS SDK [11.2.1](https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP/releases/tag/11.2.1), from 11.0.4 with CocoaPods and 11.0.3 with Swift Package Manager.
-- Minimum Android API level 23 (Android 6.0), from 21, and minimum iOS 15.0, from 13.0. The native SDKs already needed both.
+- Android SDK 9.1.0 (was 9.0.2), with core 0.1.7 and Calls 0.1.6.
+- iOS SDK [11.2.1](https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP/releases/tag/11.2.1) (was 11.0.4 with CocoaPods, and 11.0.3 with Swift Package Manager).
+- Minimum Android API level 23 (was 21), and minimum iOS 15.0 (was 13.0). The native SDKs already needed both.
 - `salesiq_mobilisten_core` `^1.0.0`.
 
 ### 7.0.0-beta.3 - 16 Oct 2026

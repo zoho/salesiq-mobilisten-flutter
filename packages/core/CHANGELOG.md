@@ -1,25 +1,24 @@
 ## Mobilisten Core Plugin Changelog
 
-### 1.0.0 - 22 Dec 2026
+### 1.0.0 - 23 Dec 2026
 
-The first stable release of 1.0.0, for `salesiq_mobilisten` 7.0.0. The changes below are relative to 1.0.0-beta.2.
+The first stable release of 1.0.0, for `salesiq_mobilisten` 7.0.0. These are the changes since 1.0.0-beta.2.
 
 #### ⚠️ Breaking changes
 
 - `SalesIQConversation` is now a sealed class, and `SalesIQChatConversation` and `SalesIQCallConversation` are final.
-- New enum value `MediaStatus.rejected`. Add it to any `switch` statement over `MediaStatus` that has no `default` case.
+- `MediaStatus` has a new value, `rejected`, which iOS reports for a rejected call. If a `switch` statement over `MediaStatus` has no `default` case, add the new case.
 
 #### ✨ New
 
-- The trigger models for the trigger data provider of `salesiq_mobilisten`: `SalesIQTrigger`, and the sealed `SalesIQTriggerSource` with `TriggerSourceLandedOnApp`, `TriggerSourceAccessedPage` (`pageTitle`), `TriggerSourceClickedOnChatWidget`, and `TriggerSourcePerformedCustomAction` (`actionName`).
-- `SalesIQTimeoutType` (`secretFields`, `displayFields`), for `ZohoSalesIQ.setTimeout`.
-- `MediaStatus.rejected`, which iOS reports for a rejected call.
+- The models for the trigger data provider of `salesiq_mobilisten`: `SalesIQTrigger` and `SalesIQTriggerSource`. A source is one of `TriggerSourceLandedOnApp`, `TriggerSourceAccessedPage`, `TriggerSourceClickedOnChatWidget`, or `TriggerSourcePerformedCustomAction`.
+- `SalesIQTimeoutType`, for `ZohoSalesIQ.setTimeout`.
 
 #### 📦 Native SDK and requirements
 
-- Android core library 0.1.7, from 0.1.5.
-- Minimum Android version: API level 23 (Android 6.0), from 21.
-- Dart 3.0 or later, from 2.17, for the sealed classes.
+- Android core library 0.1.7 (was 0.1.5).
+- Minimum Android API level 23 (was 21).
+- Dart 3.0 or later (was 2.17), for the sealed classes.
 
 ### 1.0.0-beta.2 - 16 Oct 2026
 

@@ -1,33 +1,32 @@
 ## Mobilisten Calls Plugin Changelog
 
-### 1.0.0 - 22 Dec 2026
+### 1.0.0 - 23 Dec 2026
 
-The first stable release of 1.0.0, for `salesiq_mobilisten` 7.0.0. The changes below are relative to 1.0.0-beta.2.
+The first stable release of 1.0.0, for `salesiq_mobilisten` 7.0.0. These are the changes since 1.0.0-beta.2.
 
 #### ⚠️ Breaking changes
 
-- `ZohoSalesIQCalls.currentState` now returns `Future<SalesIQCallState>` instead of `Future<SalesIQCallState?>`, because the native SDKs always return a state. When no call is active, the status is `SalesIQCallStatus.none`. Code that uses `?.` on the state still compiles.
-- iOS: the `time` of a conversation's last message is now in milliseconds since the epoch. It was in seconds before.
-- iOS: a rejected call now has the media status `MediaStatus.rejected` instead of `missed`. Android has no rejected status.
+- iOS: the `time` of a conversation's last message is now in milliseconds, as on Android. It was in seconds.
+- iOS: a rejected call now has the media status `MediaStatus.rejected` instead of `missed`. Android has no rejected status, and still reports `missed`.
 
 #### 🔧 Changed
 
-- The plugin now depends on `salesiq_mobilisten` (`^7.0.0`), so `flutter pub get` adds it with this plugin. With CocoaPods on iOS, the calls frameworks use the Mobilisten frameworks that `salesiq_mobilisten` adds to your app.
-- iOS: the plugin no longer installs MobilistenCalls from CocoaPods, because the CocoaPods trunk is read-only. With Swift Package Manager, it uses `SalesIQ-Mobilisten-iOS-SP` 11.2.1. With CocoaPods, `pod install` downloads the MobilistenCalls frameworks of the same release from GitHub and checks their SHA-256. The first `pod install` needs network access.
+- `ZohoSalesIQCalls.currentState` now always returns a state, so its type is `Future<SalesIQCallState>`. When no call is active, the status is `SalesIQCallStatus.none`.
+- The plugin now depends on `salesiq_mobilisten` `^7.0.0`, so `flutter pub get` adds it with this plugin.
+- iOS: the plugin no longer gets MobilistenCalls from CocoaPods. The CocoaPods trunk became read-only on 2 December 2026, so new versions are released only as a Swift package. Swift Package Manager installs it as before. If your app uses CocoaPods, `pod install` now downloads the same release from GitHub and verifies its SHA-256 checksum, so the first `pod install` needs network access.
 - Android: the Calls SDK now adds the permissions that every call needs to your app's manifest. `USE_FULL_SCREEN_INTENT` and `SYSTEM_ALERT_WINDOW` stay optional, because Google Play restricts them.
 
 #### 🐞 Fixed
 
-- iOS: the media `initiatedBy` of a conversation held the party that ended the call.
-- iOS: call events now reach Dart on the main thread, as Flutter requires.
-- iOS: `setAndroidReplyMessages` and `getStatusBarView` threw a `MissingPluginException`. They now log that they were skipped. `getStatusBarView` returns `{success: false, message: ...}`, the same map that it returns when the call view mode is not banner.
+- iOS: the media `initiatedBy` of a conversation showed who ended the call, not who started it.
+- iOS: call events did not always reach Dart on the main thread.
+- iOS: `setAndroidReplyMessages` and `getStatusBarView` threw a `MissingPluginException`. The plugin now skips them and logs a message, and `getStatusBarView` returns `{success: false, message: ...}`.
 
 #### 📦 Native SDKs and requirements
 
-- Android Calls SDK 0.1.6, from 0.1.4.
-- iOS: MobilistenCalls from the [SalesIQ-Mobilisten-iOS-SP 11.2.1](https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP/releases/tag/11.2.1) release, from MobilistenCalls 1.3.4 with CocoaPods and `SalesIQ-Mobilisten-iOS-SP` 11.0.3 with Swift Package Manager.
-- Minimum Android version: API level 23 (Android 6.0), from 21.
-- Minimum iOS version: 15.0, from 13.0.
+- Android Calls SDK 0.1.6 (was 0.1.4).
+- iOS: MobilistenCalls from the [SalesIQ-Mobilisten-iOS-SP 11.2.1](https://github.com/zoho/SalesIQ-Mobilisten-iOS-SP/releases/tag/11.2.1) release (was MobilistenCalls 1.3.4 with CocoaPods, and 11.0.3 with Swift Package Manager).
+- Minimum Android API level 23 (was 21), and minimum iOS 15.0 (was 13.0).
 - `salesiq_mobilisten` `^7.0.0` and `salesiq_mobilisten_core` `^1.0.0`.
 
 ### 1.0.0-beta.2 - 16 Oct 2026
